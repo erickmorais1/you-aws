@@ -1,0 +1,188 @@
+import * as fs from 'fs';
+import * as path from 'path';
+import * as cdk from 'aws-cdk-lib';
+import { Construct } from 'constructs';
+import * as dynamodb from 'aws-cdk-lib/aws-dynamodb';
+import * as lambda from 'aws-cdk-lib/aws-lambda';
+import * as logs from 'aws-cdk-lib/aws-logs';
+import * as apigw from 'aws-cdk-lib/aws-apigateway';
+import * as events from 'aws-cdk-lib/aws-events';
+import * as targets from 'aws-cdk-lib/aws-events-targets';
+import * as sqs from 'aws-cdk-lib/aws-sqs';
+import * as sns from 'aws-cdk-lib/aws-sns';
+import * as subs from 'aws-cdk-lib/aws-sns-subscriptions';
+import * as eventSources from 'aws-cdk-lib/aws-lambda-event-sources';
+import * as cr from 'aws-cdk-lib/custom-resources';
+
+const ESTOQUE_INICIAL = 20;
+
+export class LojaYouStack extends cdk.Stack {
+  constructor(scope: Construct, id: string, props?: cdk.StackProps) {
+    super(scope, id, props);
+
+    // ------------------------------------------------------------------
+    // 1) DADOS — DynamoDB (cobrança por uso, sem servidor para gerenciar)
+    // Projeto de estudo: DESTROY apaga tudo no `cdk destroy`.
+    // ------------------------------------------------------------------
+    const tabelaProdutos = new dynamodb.Table(this, 'TabelaProdutos', {
+      partitionKey: { name: 'id', type: dynamodb.AttributeType.STRING },
+      billingMode: dynamodb.BillingMode.PAY_PER_REQUEST,
+      removalPolicy: cdk.RemovalPolicy.DESTROY,
+    });
+
+    const tabelaPedidos = new dynamodb.Table(this, 'TabelaPedidos', {
+      partitionKey: { name: 'pedidoId', type: dynamodb.AttributeType.STRING },
+      billingMode: dynamodb.BillingMode.PAY_PER_REQUEST,
+      removalPolicy: cdk.RemovalPolicy.DESTROY,
+    });
+
+    // Carga inicial do catálogo a partir de site/data/products.json
+    // (roda uma vez, na criação da stack; o estoque inicial fica no banco).
+    const catalogo = JSON.parse(
+      fs.readFileSync(path.join(__dirname, '../site/data/products.json'), 'utf-8')
+    );
+    for (const p of catalogo) {
+      new cr.AwsCustomResource(this, `Seed-${p.id}`, {
+        onCreate: {
+          service: 'DynamoDB',
+          action: 'putItem',
+          parameters: {
+            TableName: tabelaProdutos.tableName,
+            Item: {
+              id: { S: p.id },
+              nome: { S: p.nome },
+              categoria: { S: p.categoria },
+              genero: { S: p.genero },
+              preco: { N: String(p.preco) },
+              corPrincipal: { S: p.corPrincipal },
+              icone: { S: p.icone },
+              descricao: { S: p.descricao },
+              destaques: { L: p.destaques.map((d: string) => ({ S: d })) },
+              estoque: { N: String(ESTOQUE_INICIAL) },
+            },
+          },
+          physicalResourceId: cr.PhysicalResourceId.of(`seed-${p.id}`),
+        },
+        installLatestAwsSdk: false,
+        policy: cr.AwsCustomResourcePolicy.fromSdkCalls({
+          resources: [tabelaProdutos.tableArn],
+        }),
+      });
+    }
+
+    // ------------------------------------------------------------------
+    // 2) EVENTOS — EventBridge + SQS (com DLQ) + SNS
+    // ------------------------------------------------------------------
+    const barramento = new events.EventBus(this, 'Barramento', {
+      eventBusName: 'you-barramento',
+    });
+
+    // Fila de mensagens com erro: recebe o que falhou 3 vezes.
+    const filaEstoqueDlq = new sqs.Queue(this, 'FilaEstoqueDlq', {
+      retentionPeriod: cdk.Duration.days(14),
+    });
+
+    // Fila que absorve picos e permite retentativas para a baixa de estoque.
+    const filaEstoque = new sqs.Queue(this, 'FilaEstoque', {
+      visibilityTimeout: cdk.Duration.seconds(60), // >= timeout da Lambda
+      deadLetterQueue: { queue: filaEstoqueDlq, maxReceiveCount: 3 },
+    });
+
+    // Tópico para avisar a loja de cada pedido novo.
+    const topicoPedidos = new sns.Topic(this, 'TopicoPedidos', {
+      displayName: 'YOU - novos pedidos',
+    });
+    // Opcional: cdk deploy -c email=voce@exemplo.com  (precisa confirmar no e-mail)
+    const email = this.node.tryGetContext('email');
+    if (email) {
+      topicoPedidos.addSubscription(new subs.EmailSubscription(email));
+    }
+
+    // Regra: todo "PedidoCriado" vai para a fila (estoque) E para o tópico (aviso).
+    const regraPedidoCriado = new events.Rule(this, 'RegraPedidoCriado', {
+      eventBus: barramento,
+      eventPattern: {
+        source: ['you.pedidos'],
+        detailType: ['PedidoCriado'],
+      },
+    });
+    regraPedidoCriado.addTarget(new targets.SqsQueue(filaEstoque));
+    regraPedidoCriado.addTarget(
+      new targets.SnsTopic(topicoPedidos, {
+        message: events.RuleTargetInput.fromText(
+          `Novo pedido ${events.EventField.fromPath('$.detail.pedidoId')} na YOU. ` +
+            `Total: R$ ${events.EventField.fromPath('$.detail.total')}`
+        ),
+      })
+    );
+
+    // ------------------------------------------------------------------
+    // 3) LAMBDAS
+    // ------------------------------------------------------------------
+    const criarLambda = (nome: string, pasta: string, timeoutSeg: number) =>
+      new lambda.Function(this, nome, {
+        runtime: lambda.Runtime.NODEJS_22_X,
+        handler: 'index.handler',
+        code: lambda.Code.fromAsset(path.join(__dirname, '../lambdas', pasta)),
+        timeout: cdk.Duration.seconds(timeoutSeg),
+        memorySize: 256,
+        environment: {
+          TABELA_PRODUTOS: tabelaProdutos.tableName,
+          TABELA_PEDIDOS: tabelaPedidos.tableName,
+          BARRAMENTO: barramento.eventBusName,
+        },
+        logGroup: new logs.LogGroup(this, `${nome}Logs`, {
+          retention: logs.RetentionDays.ONE_WEEK,
+          removalPolicy: cdk.RemovalPolicy.DESTROY,
+        }),
+      });
+
+    const listarProdutos = criarLambda('ListarProdutos', 'listar-produtos', 10);
+    const criarPedido = criarLambda('CriarPedido', 'criar-pedido', 10);
+    const consultarPedido = criarLambda('ConsultarPedido', 'consultar-pedido', 10);
+    const processarEstoque = criarLambda('ProcessarEstoque', 'processar-estoque', 10);
+
+    // Permissões mínimas: cada Lambda só mexe no que precisa.
+    tabelaProdutos.grantReadData(listarProdutos);
+    tabelaProdutos.grantReadData(criarPedido);
+    tabelaPedidos.grantWriteData(criarPedido);
+    barramento.grantPutEventsTo(criarPedido);
+    tabelaPedidos.grantReadData(consultarPedido);
+    tabelaProdutos.grantReadWriteData(processarEstoque);
+    tabelaPedidos.grantReadWriteData(processarEstoque);
+
+    // A fila aciona a Lambda de estoque, uma mensagem por vez.
+    processarEstoque.addEventSource(
+      new eventSources.SqsEventSource(filaEstoque, { batchSize: 1 })
+    );
+
+    // ------------------------------------------------------------------
+    // 4) API GATEWAY — rotas sob /api para o CloudFront encaminhar /api/*
+    // ------------------------------------------------------------------
+    const api = new apigw.RestApi(this, 'Api', {
+      restApiName: 'you-api',
+      deployOptions: {
+        stageName: 'prod',
+        throttlingRateLimit: 20,
+        throttlingBurstLimit: 40,
+      },
+    });
+    const raizApi = api.root.addResource('api');
+
+    raizApi
+      .addResource('produtos')
+      .addMethod('GET', new apigw.LambdaIntegration(listarProdutos));
+
+    const pedidos = raizApi.addResource('pedidos');
+    pedidos.addMethod('POST', new apigw.LambdaIntegration(criarPedido));
+    pedidos
+      .addResource('{id}')
+      .addMethod('GET', new apigw.LambdaIntegration(consultarPedido));
+
+    // ------------------------------------------------------------------
+    // Saídas úteis após o deploy
+    // ------------------------------------------------------------------
+    new cdk.CfnOutput(this, 'UrlApi', { value: api.url });
+    new cdk.CfnOutput(this, 'FilaEstoqueDlqUrl', { value: filaEstoqueDlq.queueUrl });
+  }
+}

@@ -1,0 +1,68 @@
+[
+  {
+    "id": "corrida-01",
+    "nome": "Voa Runner",
+    "categoria": "Corrida",
+    "genero": "Unissex",
+    "preco": 349.90,
+    "corPrincipal": "#2563eb",
+    "icone": "corrida",
+    "descricao": "Entressola em espuma leve e cabedal em malha respirável, feito para quem soma quilômetros no asfalto sem pesar o pé.",
+    "destaques": ["Amortecimento reativo", "240g o par", "Cabedal ventilado"]
+  },
+  {
+    "id": "social-01",
+    "nome": "Cortez Executivo",
+    "categoria": "Social",
+    "genero": "Masculino",
+    "preco": 429.90,
+    "corPrincipal": "#3f2e22",
+    "icone": "social",
+    "descricao": "Couro legítimo com acabamento fosco e forro em microfibra — do escritório ao jantar sem trocar de sapato.",
+    "destaques": ["Couro legítimo", "Solado antiderrapante", "Forro respirável"]
+  },
+  {
+    "id": "trilha-01",
+    "nome": "Rocha Trail",
+    "categoria": "Trilha",
+    "genero": "Unissex",
+    "preco": 549.90,
+    "corPrincipal": "#4d5b3a",
+    "icone": "trilha",
+    "descricao": "Cano alto impermeável e sola travada para terreno instável — feita para trilha longa e imprevisível.",
+    "destaques": ["Membrana impermeável", "Cano alto", "Sola com garras 5mm"]
+  },
+  {
+    "id": "skate-01",
+    "nome": "Beco Skate",
+    "categoria": "Skate",
+    "genero": "Unissex",
+    "preco": 299.90,
+    "corPrincipal": "#e11d48",
+    "icone": "skate",
+    "descricao": "Sola vulcanizada com boa resposta de flip e reforço nas costuras onde o desgaste é maior.",
+    "destaques": ["Sola vulcanizada", "Reforço anti-desgaste", "Boa sensibilidade de tábua"]
+  },
+  {
+    "id": "volei-01",
+    "nome": "Saque Pro",
+    "categoria": "Vôlei",
+    "genero": "Unissex",
+    "preco": 379.90,
+    "corPrincipal": "#f59e0b",
+    "icone": "volei",
+    "descricao": "Entressola responsiva para saltos repetidos e cabedal reforçado na lateral para mudanças rápidas de direção.",
+    "destaques": ["Resposta em salto", "Estabilidade lateral", "Aderência em quadra"]
+  },
+  {
+    "id": "basquete-01",
+    "nome": "Garrafão King",
+    "categoria": "Basquete",
+    "genero": "Masculino",
+    "preco": 599.90,
+    "corPrincipal": "#7c3aed",
+    "icone": "basquete",
+    "descricao": "Cano médio com trava de tornozelo e amortecimento reforçado no calcanhar para pouso de salto.",
+    "destaques": ["Trava de tornozelo", "Amortecimento no calcanhar", "Solado de alta tração"]
+  }
+]

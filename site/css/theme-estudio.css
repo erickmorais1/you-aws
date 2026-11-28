@@ -1,0 +1,341 @@
+/* ANDAR — Tema "Estúdio"
+   Referência: catálogo de especificação de produto, ficha técnica.
+   Paleta: branco + tinta petróleo, cor de cada tênis vira o único acento por card. */
+
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap');
+
+:root {
+  --bg: #ffffff;
+  --bg-alt: #f2ede6;
+  --ink: #14181a;
+  --ink-muted: #6f7570;
+  --petroleo: #123c46;
+  --border: #e4e1d8;
+  --radius: 20px;
+  --font-display: 'Fraunces', Georgia, serif;
+  --font-body: 'Inter', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+.wrap {
+  max-width: 1080px;
+  margin-inline: auto;
+  padding-inline: 28px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px; height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+a { color: inherit; }
+
+:focus-visible {
+  outline: 3px solid var(--petroleo);
+  outline-offset: 3px;
+}
+
+/* ---------- topo ---------- */
+.topo {
+  padding-block: 22px;
+  border-bottom: 1px solid var(--border);
+}
+
+.topo-conteudo {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.marca {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.5rem;
+  text-decoration: none;
+  color: var(--ink);
+}
+
+.slogan {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ink-muted);
+}
+
+/* ---------- hero ---------- */
+.hero {
+  padding-block: 64px 36px;
+  max-width: 720px;
+}
+
+.hero h1 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: clamp(2.1rem, 4.2vw, 3.4rem);
+  line-height: 1.12;
+  margin: 0 0 18px;
+}
+
+.hero-sub {
+  font-size: 1.05rem;
+  color: var(--ink-muted);
+  margin: 0;
+  max-width: 54ch;
+}
+
+/* ---------- controles ---------- */
+.controles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+  padding-block: 10px 30px;
+}
+
+.campo-busca input {
+  width: min(340px, 60vw);
+  padding: 13px 18px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 0.95rem;
+  font-family: var(--font-body);
+  background: var(--bg-alt);
+}
+
+.campo-busca input:focus {
+  border-color: var(--petroleo);
+  background: var(--bg);
+}
+
+.filtro-categorias {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--ink-muted);
+  padding: 9px 16px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.chip:hover { border-color: var(--petroleo); color: var(--ink); }
+
+.chip.ativo {
+  background: var(--petroleo);
+  border-color: var(--petroleo);
+  color: #fff;
+}
+
+/* ---------- vitrine ---------- */
+.contador {
+  margin: 20px 0 18px;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-muted);
+}
+
+.vitrine {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+  gap: 24px;
+  padding-bottom: 70px;
+}
+
+.card {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.card:hover {
+  box-shadow: 0 12px 28px -12px rgba(20, 24, 26, 0.18);
+  transform: translateY(-3px);
+}
+
+.card-icone {
+  background: var(--bg-alt);
+  padding: 30px;
+  display: flex;
+  justify-content: center;
+}
+
+.card-icone svg { width: 88px; height: 72px; }
+
+.card-corpo {
+  padding: 20px 22px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  flex: 1;
+}
+
+.card-categoria {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--cor-produto, #999);
+  font-weight: 500;
+}
+
+.card-nome {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.4rem;
+  margin: 0;
+}
+
+.card-descricao {
+  font-size: 0.9rem;
+  color: var(--ink-muted);
+  margin: 0;
+  flex: 1;
+}
+
+.card-destaques {
+  list-style: none;
+  padding: 0;
+  margin: 2px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.card-destaques li {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--ink-muted);
+  padding-left: 14px;
+  position: relative;
+}
+
+.card-destaques li::before {
+  content: "";
+  position: absolute;
+  left: 0; top: 6px;
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--cor-produto, #999);
+}
+
+.card-preco {
+  font-family: var(--font-mono);
+  font-size: 1.1rem;
+  font-weight: 500;
+  margin: 12px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  color: var(--petroleo);
+}
+
+.vazio, .erro {
+  padding: 40px 0;
+  color: var(--ink-muted);
+  font-size: 1rem;
+}
+
+/* ---------- rodapé ---------- */
+.rodape {
+  background: var(--bg-alt);
+  padding-block: 26px;
+  margin-top: 40px;
+}
+
+.rodape-conteudo {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+}
+
+.rodape a {
+  color: var(--petroleo);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.rodape a:hover { text-decoration: underline; }
+
+/* ---------- página como-fiz ---------- */
+.como-fiz {
+  padding-block: 52px 68px;
+  max-width: 720px;
+}
+
+.como-fiz h1 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: clamp(1.9rem, 3.6vw, 2.7rem);
+}
+
+.video-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: var(--bg-alt);
+  border-radius: var(--radius);
+  overflow: hidden;
+  margin-block: 26px;
+}
+
+.video-wrap iframe,
+.video-wrap video {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+  background: #000;
+  object-fit: contain;
+}
+
+.como-fiz h2 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.3rem;
+  margin-top: 38px;
+}
+
+.como-fiz ul, .como-fiz ol {
+  color: var(--ink-muted);
+  line-height: 1.75;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card { transition: none; }
+  html { scroll-behavior: auto; }
+}

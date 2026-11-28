@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Como eu fiz — YOU</title>
+<meta name="description" content="Como a loja YOU foi construída: arquitetura, headless commerce, hospedagem e Lighthouse.">
+
+<link rel="stylesheet" href="css/theme-concreto.css">
+<!-- <link rel="stylesheet" href="css/theme-estudio.css"> -->
+
+<link rel="icon" href="data:,">
+</head>
+<body>
+
+<header class="topo">
+  <div class="wrap topo-conteudo">
+    <a href="index.html" class="marca">YOU</a>
+    <p class="slogan">seis passos, seis propósitos</p>
+  </div>
+</header>
+
+<main class="wrap como-fiz">
+  <h1>Como eu fiz essa loja</h1>
+  <p>
+    Aqui está o vídeo explicando a construção da YOU de ponta a ponta —
+    <!-- TROQUE ESTE TEXTO: escreva 1-2 frases dizendo o que a pessoa vai ver no vídeo -->
+    organização do código, por que o catálogo é separado do front, o mapeamento
+    pra AWS, o Lighthouse rodado ao vivo e onde eu plugaria IA na loja.
+  </p>
+
+  <div class="video-wrap">
+    <!--
+      Vídeo auto-hospedado (bônus +10 do desafio): o arquivo .mp4 vive
+      dentro do próprio repositório, em video/como-fiz.mp4. Sem YouTube,
+      sem Loom — o navegador do usuário busca o arquivo direto do seu
+      site publicado, do mesmo jeito que busca o CSS e o JS.
+    -->
+    <video controls preload="metadata" playsinline>
+      <source src="video/como-fiz.mp4" type="video/mp4">
+      Seu navegador não suporta vídeo HTML5. <a href="video/como-fiz.mp4">Baixe o vídeo aqui</a>.
+    </video>
+  </div>
+
+  <h2>O que o vídeo cobre</h2>
+  <ol>
+    <li>Estrutura do projeto: <code>index.html</code> (vitrine), <code>js/app.js</code> (lógica), <code>data/products.json</code> (catálogo), <code>css/</code> (identidade visual), <code>como-fiz.html</code> (esta página).</li>
+    <li>Por que o catálogo vive em <code>products.json</code> e é lido via <code>fetch</code> — nenhum produto está hardcoded no HTML.</li>
+    <li>Onde cada peça entraria na AWS se essa loja escalasse (navegador → CDN → origem) e o papel do cache.</li>
+    <li>Lighthouse rodado ao vivo (F12 → Lighthouse → Analyze) com leitura crítica dos scores.</li>
+    <li>Onde eu plugaria IA nessa loja e o que foi mais difícil de construir.</li>
+  </ol>
+
+  <h2>Decisões técnicas, resumidas</h2>
+  <ul>
+    <li><strong>HTML + CSS + JS puros, sem framework.</strong> O desafio não dá ponto extra por framework, então priorizei zero build step, deploy direto no GitHub Pages, e um código pequeno o suficiente pra eu explicar cada linha na call.</li>
+    <li><strong>Catálogo separado (headless commerce em miniatura):</strong> <code>app.js</code> não sabe nada sobre tênis específicos — ele só sabe buscar um JSON e desenhar cards. Trocar o catálogo é trocar o arquivo, sem tocar no HTML.</li>
+    <li><strong>Ícones em SVG gerados no JS, sem imagens externas:</strong> decisão pensada direto pro Lighthouse — menos requisições, menos peso de página, carregamento mais previsível.</li>
+    <li><strong>Busca + filtro combinados:</strong> os dois trabalham juntos sobre o mesmo array em memória (<code>produtosFiltrados()</code>), sem chamada nova ao servidor a cada tecla.</li>
+  </ul>
+
+  <h2>Onde plugaria IA (ponto 5 do vídeo)</h2>
+  <p>
+    <!-- ESCREVA AQUI a sua resposta real depois de pensar — sugestões de rascunho: -->
+    Busca semântica (entender "tênis pra caminhada no mato" e cair direto em Trilha),
+    recomendação cruzada por categoria, ou um atendimento simples que lê o
+    <code>products.json</code> pra responder dúvida de tamanho/uso.
+  </p>
+</main>
+
+<footer class="rodape">
+  <div class="wrap rodape-conteudo">
+    <p>YOU — projeto de estudo, Bootcamp AI/R, Trilha Commerce.</p>
+    <a href="index.html">← voltar pra loja</a>
+  </div>
+</footer>
+
+</body>
+</html>

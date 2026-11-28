@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>YOU — seis passos, seis propósitos</title>
+<meta name="description" content="YOU: seis tênis, cada um feito para um propósito. Corrida, social, trilha, skate, vôlei e basquete.">
+
+<!-- ============================================================
+     TROQUE AQUI para mudar de identidade visual (Opção A ou B).
+     As duas são funcionalmente idênticas — só muda o CSS.
+     ============================================================ -->
+<link rel="stylesheet" href="css/theme-concreto.css">
+<!-- <link rel="stylesheet" href="css/theme-estudio.css"> -->
+
+<link rel="icon" href="data:,">
+</head>
+<body>
+
+<header class="topo">
+  <div class="wrap topo-conteudo">
+    <a href="index.html" class="marca">YOU</a>
+    <p class="slogan">seis passos, seis propósitos</p>
+  </div>
+</header>
+
+<main>
+  <section class="hero wrap">
+    <h1>Um tênis por propósito. Não por vitrine.</h1>
+    <p class="hero-sub">Seis modelos, seis terrenos: corrida, social, trilha, skate, vôlei e basquete. Nada de linha genérica — cada par resolve um problema específico.</p>
+  </section>
+
+  <section class="controles wrap" aria-label="Buscar e filtrar produtos">
+    <div class="campo-busca">
+      <label for="busca" class="sr-only">Buscar tênis</label>
+      <input type="search" id="busca" placeholder="Buscar por nome ou descrição…" autocomplete="off">
+    </div>
+
+    <div class="filtro-categorias" id="filtro-categorias" role="group" aria-label="Filtrar por categoria">
+      <!-- botões de categoria são inseridos aqui pelo app.js -->
+    </div>
+  </section>
+
+  <section class="wrap">
+    <p class="contador" id="contador" aria-live="polite"></p>
+    <div id="vitrine" class="vitrine" aria-live="polite">
+      <!-- produtos inseridos aqui pelo app.js via fetch em products.json -->
+    </div>
+    <p id="vazio" class="vazio" hidden>Nenhum tênis encontrado com esse filtro. Tenta outro termo ou categoria.</p>
+  </section>
+</main>
+
+<footer class="rodape">
+  <div class="wrap rodape-conteudo">
+    <p>YOU — projeto de estudo, Bootcamp AI/R, Trilha Commerce.</p>
+    <a href="como-fiz.html">/como-fiz →</a>
+  </div>
+</footer>
+
+<script src="js/app.js"></script>
+</body>
+</html>
