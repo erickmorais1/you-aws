@@ -16,8 +16,16 @@ const API_BASE = "/api";
 const MODO_LOCAL = ["localhost", "127.0.0.1"].includes(location.hostname);
 const CATALOGO_URL = MODO_LOCAL ? "data/products.json" : `${API_BASE}/produtos`;
 
-// Ícones SVG simples por categoria — evita depender de imagens externas
-// (nenhuma requisição de imagem = menos peso de página = Lighthouse melhor).
+// Fotografias locais dos produtos, associadas pela categoria do catálogo.
+const IMAGENS_PRODUTOS = {
+  corrida: "images/products/corrida.webp",
+  social: "images/products/social.webp",
+  trilha: "images/products/trilha.webp",
+  skate: "images/products/skate.webp",
+  volei: "images/products/volei.webp",
+  basquete: "images/products/basquete.webp"
+};
+
 const ICONES = {
   corrida:   `<path d="M6 34c4-2 8-2 11-5 2-2 2-5 5-6 4-2 9 1 9 5 0 3-3 4-6 5l-1 4h14v3H6c-2 0-3-1-3-3 0-2 1-3 3-3z"/>`,
   social:    `<path d="M6 32c6-1 10-4 12-9 1-3 2-5 5-6 5-1 10 2 12 6l3 8c1 2-1 4-3 4H8c-2 0-3-2-2-3z"/>`,
@@ -122,13 +130,11 @@ function avisoEstoque(p) {
 }
 
 function cartaoProduto(p) {
-  const svgConteudo = ICONES[p.icone] ?? ICONES.corrida;
+  const imagemProduto = IMAGENS_PRODUTOS[p.icone] ?? IMAGENS_PRODUTOS.corrida;
   return `
     <article class="card" style="--cor-produto:${p.corPrincipal}">
-      <div class="card-icone" aria-hidden="true">
-        <svg viewBox="0 0 48 40" xmlns="http://www.w3.org/2000/svg" fill="${p.corPrincipal}">
-          ${svgConteudo}
-        </svg>
+      <div class="card-imagem">
+        <img src="${imagemProduto}" alt="Tênis ${p.nome} da categoria ${p.categoria}" loading="lazy">
       </div>
       <div class="card-corpo">
         <span class="card-categoria">${p.categoria} · ${p.genero}</span>
