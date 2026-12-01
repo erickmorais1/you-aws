@@ -14,7 +14,7 @@ const { TABELA_PRODUTOS, TABELA_PEDIDOS, BARRAMENTO } = process.env;
 
 const resposta = (status, corpo) => ({
   statusCode: status,
-  headers: { 'Content-Type': 'application/json' },
+  headers: { 'Content-Type': 'application/json; charset=utf-8' },
   body: JSON.stringify(corpo),
 });
 

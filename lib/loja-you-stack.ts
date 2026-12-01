@@ -13,6 +13,10 @@ import * as sns from 'aws-cdk-lib/aws-sns';
 import * as subs from 'aws-cdk-lib/aws-sns-subscriptions';
 import * as eventSources from 'aws-cdk-lib/aws-lambda-event-sources';
 import * as cr from 'aws-cdk-lib/custom-resources';
+import * as s3 from 'aws-cdk-lib/aws-s3';
+import * as s3deploy from 'aws-cdk-lib/aws-s3-deployment';
+import * as cloudfront from 'aws-cdk-lib/aws-cloudfront';
+import * as origins from 'aws-cdk-lib/aws-cloudfront-origins';
 
 const ESTOQUE_INICIAL = 20;
 
@@ -180,8 +184,54 @@ export class LojaYouStack extends cdk.Stack {
       .addMethod('GET', new apigw.LambdaIntegration(consultarPedido));
 
     // ------------------------------------------------------------------
+    // 5) SITE — S3 (origem) + CloudFront (CDN)
+    // O bucket é privado: só o CloudFront consegue ler (Origin Access Control).
+    // O CloudFront atende o site e também repassa /api/* para o API Gateway,
+    // então site e API ficam no mesmo endereço (sem CORS).
+    // ------------------------------------------------------------------
+    const bucketSite = new s3.Bucket(this, 'BucketSite', {
+      blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
+      encryption: s3.BucketEncryption.S3_MANAGED,
+      enforceSSL: true,
+      removalPolicy: cdk.RemovalPolicy.DESTROY, // projeto de estudo: `cdk destroy` apaga tudo
+      autoDeleteObjects: true,
+    });
+
+    const distribuicao = new cloudfront.Distribution(this, 'Distribuicao', {
+      defaultRootObject: 'index.html',
+      priceClass: cloudfront.PriceClass.PRICE_CLASS_100,
+      defaultBehavior: {
+        // Arquivos estáticos: ficam em cache na borda.
+        origin: origins.S3BucketOrigin.withOriginAccessControl(bucketSite),
+        viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
+      },
+      additionalBehaviors: {
+        // API: nunca em cache (estoque e pedidos mudam o tempo todo).
+        '/api/*': {
+          origin: new origins.RestApiOrigin(api),
+          allowedMethods: cloudfront.AllowedMethods.ALLOW_ALL,
+          cachePolicy: cloudfront.CachePolicy.CACHING_DISABLED,
+          originRequestPolicy: cloudfront.OriginRequestPolicy.ALL_VIEWER_EXCEPT_HOST_HEADER,
+          viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.HTTPS_ONLY,
+        },
+      },
+    });
+
+    // Envia a pasta site/ para o bucket e limpa o cache do CloudFront a cada deploy.
+    new s3deploy.BucketDeployment(this, 'PublicarSite', {
+      sources: [s3deploy.Source.asset(path.join(__dirname, '../site'))],
+      destinationBucket: bucketSite,
+      distribution: distribuicao,
+      distributionPaths: ['/*'],
+    });
+
+    // ------------------------------------------------------------------
     // Saídas úteis após o deploy
     // ------------------------------------------------------------------
+    new cdk.CfnOutput(this, 'UrlLoja', {
+      value: `https://${distribuicao.distributionDomainName}`,
+      description: 'Endereço público da loja (CloudFront)',
+    });
     new cdk.CfnOutput(this, 'UrlApi', { value: api.url });
     new cdk.CfnOutput(this, 'FilaEstoqueDlqUrl', { value: filaEstoqueDlq.queueUrl });
   }

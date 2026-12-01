@@ -1,13 +1,20 @@
 /**
  * YOU — app.js
  *
- * Ideia central (headless commerce em miniatura):
+ * Ideia central (headless commerce):
  * o HTML não conhece nenhum produto. Quem monta a vitrine é este arquivo,
- * lendo data/products.json via fetch. Trocar o catálogo = trocar o JSON,
- * zero toque no HTML.
+ * lendo o catálogo da API (/api/produtos) — que roda em Lambda e lê do DynamoDB.
+ *
+ * Compra: o clique em "Comprar" envia POST /api/pedidos (resposta imediata, síncrona)
+ * e depois o site pergunta GET /api/pedidos/{id} até o back-end terminar de
+ * processar o pedido por eventos (assíncrono).
  */
 
-const CATALOGO_URL = "data/products.json";
+const API_BASE = "/api";
+
+// Rodando no IntelliJ (localhost) não existe API: usa o JSON local só para ver o layout.
+const MODO_LOCAL = ["localhost", "127.0.0.1"].includes(location.hostname);
+const CATALOGO_URL = MODO_LOCAL ? "data/products.json" : `${API_BASE}/produtos`;
 
 // Ícones SVG simples por categoria — evita depender de imagens externas
 // (nenhuma requisição de imagem = menos peso de página = Lighthouse melhor).
@@ -26,22 +33,44 @@ const el = {
   filtros: document.getElementById("filtro-categorias"),
   contador: document.getElementById("contador"),
   vazio: document.getElementById("vazio"),
+  dialogo: document.getElementById("dialogo-compra"),
+  form: document.getElementById("form-compra"),
+  titulo: document.getElementById("compra-titulo"),
+  resumo: document.getElementById("compra-resumo"),
+  status: document.getElementById("compra-status"),
+  enviar: document.getElementById("compra-enviar"),
+  fechar: document.getElementById("compra-fechar"),
 };
 
-let produtos = [];          // catálogo completo, como veio do JSON
+let produtos = [];          // catálogo completo, como veio da API
 let categoriaAtiva = "Todos";
 let termoBusca = "";
+let produtoEmCompra = null; // produto cuja janela de compra está aberta
+
+async function buscarProdutos() {
+  const resposta = await fetch(CATALOGO_URL);
+  if (!resposta.ok) throw new Error(`HTTP ${resposta.status}`);
+  return resposta.json();
+}
 
 async function carregarCatalogo() {
   try {
-    const resposta = await fetch(CATALOGO_URL);
-    if (!resposta.ok) throw new Error(`HTTP ${resposta.status}`);
-    produtos = await resposta.json();
+    produtos = await buscarProdutos();
     montarFiltros(produtos);
     renderizar();
   } catch (erro) {
     el.vitrine.innerHTML = `<p class="erro">Não deu pra carregar o catálogo agora (${erro.message}). Recarrega a página?</p>`;
-    console.error("Falha ao buscar products.json:", erro);
+    console.error("Falha ao buscar o catálogo:", erro);
+  }
+}
+
+// Depois de uma compra, busca o catálogo de novo para mostrar o estoque atualizado.
+async function atualizarEstoque() {
+  try {
+    produtos = await buscarProdutos();
+    renderizar();
+  } catch (erro) {
+    console.error("Falha ao atualizar o estoque:", erro);
   }
 }
 
@@ -76,6 +105,22 @@ function formatarPreco(valor) {
   return valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 }
 
+function botaoCompra(p) {
+  if (MODO_LOCAL) {
+    return `<button type="button" class="btn-comprar" disabled>Compra só no site publicado</button>`;
+  }
+  if (!(p.estoque > 0)) {
+    return `<button type="button" class="btn-comprar" disabled>Esgotado</button>`;
+  }
+  return `<button type="button" class="btn-comprar" data-id="${p.id}">Comprar</button>`;
+}
+
+function avisoEstoque(p) {
+  return p.estoque > 0 && p.estoque <= 5
+    ? `<p class="card-estoque">Últimas ${p.estoque} unidades</p>`
+    : "";
+}
+
 function cartaoProduto(p) {
   const svgConteudo = ICONES[p.icone] ?? ICONES.corrida;
   return `
@@ -92,7 +137,9 @@ function cartaoProduto(p) {
         <ul class="card-destaques">
           ${p.destaques.map(d => `<li>${d}</li>`).join("")}
         </ul>
+        ${avisoEstoque(p)}
         <p class="card-preco">${formatarPreco(p.preco)}</p>
+        ${botaoCompra(p)}
       </div>
     </article>
   `;
@@ -108,6 +155,86 @@ function renderizar() {
   el.vazio.hidden = lista.length > 0;
   el.vitrine.innerHTML = lista.map(cartaoProduto).join("");
 }
+
+// ---------------------------------------------------------------
+// Compra
+// ---------------------------------------------------------------
+
+function abrirCompra(id) {
+  produtoEmCompra = produtos.find(p => p.id === id);
+  if (!produtoEmCompra) return;
+
+  el.form.reset();
+  el.form.elements.quantidade.max = Math.min(10, produtoEmCompra.estoque);
+  el.titulo.textContent = produtoEmCompra.nome;
+  el.resumo.textContent = `${formatarPreco(produtoEmCompra.preco)} por unidade · ${produtoEmCompra.estoque} em estoque`;
+  el.status.textContent = "";
+  el.enviar.disabled = false;
+  el.dialogo.showModal();
+}
+
+const esperar = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+
+// Pergunta ao back-end como está o pedido, até ele sair de PENDENTE (no máximo ~10 s).
+async function aguardarConfirmacao(pedidoId) {
+  for (let tentativa = 0; tentativa < 10; tentativa++) {
+    const resposta = await fetch(`${API_BASE}/pedidos/${pedidoId}`);
+    if (resposta.ok) {
+      const pedido = await resposta.json();
+      if (pedido.status !== "PENDENTE") return pedido;
+    }
+    await esperar(1000);
+  }
+  return { status: "PENDENTE", pedidoId };
+}
+
+function textoResultado(pedido) {
+  if (pedido.status === "CONFIRMADO") {
+    return `Pedido confirmado! Total ${formatarPreco(pedido.total)}. Código: ${pedido.pedidoId}`;
+  }
+  if (pedido.status === "REJEITADO") {
+    return `Pedido não aprovado: ${pedido.motivo ?? "sem estoque suficiente"}.`;
+  }
+  return `Seu pedido ainda está sendo processado. Código: ${pedido.pedidoId}`;
+}
+
+async function enviarPedido(evento) {
+  evento.preventDefault();
+  el.enviar.disabled = true;
+  el.status.textContent = "Enviando pedido…";
+
+  try {
+    const dados = new FormData(el.form);
+    const resposta = await fetch(`${API_BASE}/pedidos`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        cliente: { nome: dados.get("nome"), email: dados.get("email") },
+        itens: [{ produtoId: produtoEmCompra.id, quantidade: Number(dados.get("quantidade")) }],
+      }),
+    });
+    const corpo = await resposta.json();
+    if (!resposta.ok) throw new Error(corpo.erro ?? `HTTP ${resposta.status}`);
+
+    // Resposta 202: o back-end recebeu. O resto acontece por eventos.
+    el.status.textContent = "Pedido recebido! Confirmando estoque…";
+    const pedido = await aguardarConfirmacao(corpo.pedidoId);
+    el.status.textContent = textoResultado(pedido);
+    await atualizarEstoque();
+  } catch (erro) {
+    el.status.textContent = `Não foi possível concluir: ${erro.message}`;
+    el.enviar.disabled = false; // permite tentar de novo
+  }
+}
+
+// Um único ouvinte na vitrine atende todos os botões "Comprar" (os cards são redesenhados a cada filtro).
+el.vitrine.addEventListener("click", (e) => {
+  const botao = e.target.closest(".btn-comprar");
+  if (botao && !botao.disabled) abrirCompra(botao.dataset.id);
+});
+
+el.form.addEventListener("submit", enviarPedido);
+el.fechar.addEventListener("click", () => el.dialogo.close());
 
 // debounce simples pra não re-renderizar a cada tecla digitada
 let temporizador;

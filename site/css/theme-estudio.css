@@ -339,3 +339,113 @@ a { color: inherit; }
   .card { transition: none; }
   html { scroll-behavior: auto; }
 }
+
+/* ---------- compra ---------- */
+.card-estoque {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--cor-produto, #999);
+}
+
+.btn-comprar {
+  margin-top: 14px;
+  width: 100%;
+  padding: 12px 16px;
+  border: 1px solid var(--petroleo);
+  background: var(--petroleo);
+  color: #fff;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.btn-comprar:hover:not(:disabled) { background: var(--bg); color: var(--petroleo); }
+
+.btn-comprar:disabled {
+  background: var(--bg-alt);
+  border-color: var(--border);
+  color: var(--ink-muted);
+  cursor: not-allowed;
+}
+
+dialog {
+  width: min(440px, 92vw);
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--ink);
+}
+
+dialog::backdrop { background: rgba(20, 24, 26, 0.5); }
+
+#form-compra {
+  padding: 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+#form-compra h2 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.5rem;
+  margin: 0;
+}
+
+#compra-resumo { margin: 0; color: var(--ink-muted); font-size: 0.9rem; }
+
+#form-compra label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-muted);
+}
+
+#form-compra input {
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-alt);
+  font-size: 0.95rem;
+  font-family: var(--font-body);
+  color: var(--ink);
+}
+
+#form-compra input:focus { border-color: var(--petroleo); background: var(--bg); }
+
+#compra-status { margin: 0; min-height: 1.5em; font-size: 0.9rem; color: var(--petroleo); }
+
+.dialogo-acoes { display: flex; justify-content: flex-end; gap: 10px; }
+
+.dialogo-acoes button {
+  padding: 10px 20px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+}
+
+.dialogo-acoes button[type="submit"] {
+  background: var(--petroleo);
+  border-color: var(--petroleo);
+  color: #fff;
+}
+
+.dialogo-acoes button:disabled { opacity: 0.5; cursor: not-allowed; }

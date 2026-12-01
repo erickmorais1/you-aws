@@ -44,7 +44,7 @@
   <section class="wrap">
     <p class="contador" id="contador" aria-live="polite"></p>
     <div id="vitrine" class="vitrine" aria-live="polite">
-      <!-- produtos inseridos aqui pelo app.js via fetch em products.json -->
+      <!-- produtos inseridos aqui pelo app.js, buscados na API (/api/produtos) -->
     </div>
     <p id="vazio" class="vazio" hidden>Nenhum tênis encontrado com esse filtro. Tenta outro termo ou categoria.</p>
   </section>
@@ -53,9 +53,33 @@
 <footer class="rodape">
   <div class="wrap rodape-conteudo">
     <p>YOU — projeto de estudo, Bootcamp AI/R, Trilha Commerce.</p>
-    <a href="como-fiz.html">/como-fiz →</a>
   </div>
 </footer>
+
+<!-- Janela de compra: aberta pelo app.js ao clicar em "Comprar" -->
+<dialog id="dialogo-compra" aria-labelledby="compra-titulo">
+  <form id="form-compra">
+    <h2 id="compra-titulo">Comprar</h2>
+    <p id="compra-resumo"></p>
+
+    <label>Nome
+      <input name="nome" required maxlength="100" autocomplete="name">
+    </label>
+    <label>E-mail
+      <input name="email" type="email" required autocomplete="email">
+    </label>
+    <label>Quantidade
+      <input name="quantidade" type="number" min="1" max="10" value="1" required>
+    </label>
+
+    <p id="compra-status" role="status" aria-live="polite"></p>
+
+    <div class="dialogo-acoes">
+      <button type="button" id="compra-fechar">Fechar</button>
+      <button type="submit" id="compra-enviar">Confirmar pedido</button>
+    </div>
+  </form>
+</dialog>
 
 <script src="js/app.js"></script>
 </body>
