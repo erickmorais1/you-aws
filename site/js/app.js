@@ -55,8 +55,11 @@ let categoriaAtiva = "Todos";
 let termoBusca = "";
 let produtoEmCompra = null; // produto cuja janela de compra está aberta
 
-async function buscarProdutos() {
-  const resposta = await fetch(CATALOGO_URL);
+// O CloudFront guarda o catálogo por 30 s. Depois de uma compra, a URL ganha um parâmetro
+// novo ("?atualizar=<hora>") para furar esse cache e mostrar o estoque atual.
+async function buscarProdutos(furarCache = false) {
+  const url = furarCache ? `${CATALOGO_URL}?atualizar=${Date.now()}` : CATALOGO_URL;
+  const resposta = await fetch(url);
   if (!resposta.ok) throw new Error(`HTTP ${resposta.status}`);
   return resposta.json();
 }
@@ -75,7 +78,7 @@ async function carregarCatalogo() {
 // Depois de uma compra, busca o catálogo de novo para mostrar o estoque atualizado.
 async function atualizarEstoque() {
   try {
-    produtos = await buscarProdutos();
+    produtos = await buscarProdutos(true);
     renderizar();
   } catch (erro) {
     console.error("Falha ao atualizar o estoque:", erro);

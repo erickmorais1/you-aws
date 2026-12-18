@@ -449,3 +449,20 @@ dialog::backdrop { background: rgba(20, 24, 26, 0.5); }
 }
 
 .dialogo-acoes button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* ---------- foto do produto ---------- */
+.card-imagem {
+  background: #111;
+  height: 220px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.card-imagem img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}

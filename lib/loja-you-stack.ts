@@ -13,6 +13,9 @@ import * as sns from 'aws-cdk-lib/aws-sns';
 import * as subs from 'aws-cdk-lib/aws-sns-subscriptions';
 import * as eventSources from 'aws-cdk-lib/aws-lambda-event-sources';
 import * as cr from 'aws-cdk-lib/custom-resources';
+import * as cloudwatch from 'aws-cdk-lib/aws-cloudwatch';
+import * as cwActions from 'aws-cdk-lib/aws-cloudwatch-actions';
+import * as budgets from 'aws-cdk-lib/aws-budgets';
 import * as s3 from 'aws-cdk-lib/aws-s3';
 import * as s3deploy from 'aws-cdk-lib/aws-s3-deployment';
 import * as cloudfront from 'aws-cdk-lib/aws-cloudfront';
@@ -100,6 +103,66 @@ export class LojaYouStack extends cdk.Stack {
     const email = this.node.tryGetContext('email');
     if (email) {
       topicoPedidos.addSubscription(new subs.EmailSubscription(email));
+    }
+
+    // ------------------------------------------------------------------
+    // Observabilidade e custo: alarme da DLQ + orçamento mensal
+    // ------------------------------------------------------------------
+    const topicoAlertas = new sns.Topic(this, 'TopicoAlertas', {
+      displayName: 'YOU - alertas',
+    });
+    if (email) {
+      topicoAlertas.addSubscription(new subs.EmailSubscription(email));
+    }
+
+    // Qualquer mensagem na DLQ é um pedido que falhou 3 vezes: alguém precisa olhar.
+    const alarmeDlq = new cloudwatch.Alarm(this, 'AlarmeDlq', {
+      alarmDescription:
+        'Há mensagens na fila de erros (DLQ): pedidos que falharam 3 vezes ao baixar o estoque.',
+      metric: filaEstoqueDlq.metricApproximateNumberOfMessagesVisible({
+        period: cdk.Duration.minutes(1),
+        statistic: 'Maximum',
+      }),
+      threshold: 1,
+      evaluationPeriods: 1,
+      comparisonOperator: cloudwatch.ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
+      treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING, // fila sem tráfego não publica métrica
+    });
+    alarmeDlq.addAlarmAction(new cwActions.SnsAction(topicoAlertas));
+
+    // Orçamento mensal da CONTA (não só desta stack): avisa por e-mail aos 80% do gasto
+    // real e quando a previsão passar de 100%. Só é criado se houver e-mail (-c email=...).
+    if (email) {
+      const limiteUsd = Number(this.node.tryGetContext('orcamentoUsd') ?? 10);
+      const assinantes = [{ subscriptionType: 'EMAIL', address: email }];
+      new budgets.CfnBudget(this, 'OrcamentoMensal', {
+        budget: {
+          budgetName: 'you-loja-mensal',
+          budgetType: 'COST',
+          timeUnit: 'MONTHLY',
+          budgetLimit: { amount: limiteUsd, unit: 'USD' },
+        },
+        notificationsWithSubscribers: [
+          {
+            notification: {
+              notificationType: 'ACTUAL',
+              comparisonOperator: 'GREATER_THAN',
+              threshold: 80,
+              thresholdType: 'PERCENTAGE',
+            },
+            subscribers: assinantes,
+          },
+          {
+            notification: {
+              notificationType: 'FORECASTED',
+              comparisonOperator: 'GREATER_THAN',
+              threshold: 100,
+              thresholdType: 'PERCENTAGE',
+            },
+            subscribers: assinantes,
+          },
+        ],
+      });
     }
 
     // Regra: todo "PedidoCriado" vai para a fila (estoque) E para o tópico (aviso).
@@ -217,21 +280,26 @@ export class LojaYouStack extends cdk.Stack {
       },
     });
 
-    // Envia a pasta site/ para o bucket e limpa o cache do CloudFront a cada deploy.
+    // Envia a pasta site/ para o bucket a cada deploy.
+    // Não pedimos para limpar o cache do CloudFront (invalidação): a política da
+    // organização da conta do bootcamp proíbe cloudfront:CreateInvalidation. Em vez disso,
+    // os arquivos ganham validade curta (5 min): o CloudFront obedece o Cache-Control e,
+    // depois de um deploy, o site novo aparece em poucos minutos.
     new s3deploy.BucketDeployment(this, 'PublicarSite', {
       sources: [s3deploy.Source.asset(path.join(__dirname, '../site'))],
       destinationBucket: bucketSite,
-      distribution: distribuicao,
-      distributionPaths: ['/*'],
+      cacheControl: [
+        s3deploy.CacheControl.setPublic(),
+        s3deploy.CacheControl.maxAge(cdk.Duration.minutes(5)),
+      ],
     });
 
     // ------------------------------------------------------------------
     // Saídas úteis após o deploy
     // ------------------------------------------------------------------
-    new cdk.CfnOutput(this, 'UrlLoja', {
-      value: `https://${distribuicao.distributionDomainName}`,
-      description: 'Endereço público da loja (CloudFront)',
-    });
+    // Sem saída "UrlLoja": ler o endereço do CloudFront (atributo DomainName) exige uma
+    // permissão de leitura que a organização da conta do bootcamp bloqueou, e qualquer
+    // atualização da stack falhava nesse ponto. O endereço da loja está no README.
     new cdk.CfnOutput(this, 'UrlApi', { value: api.url });
     new cdk.CfnOutput(this, 'FilaEstoqueDlqUrl', { value: filaEstoqueDlq.queueUrl });
   }

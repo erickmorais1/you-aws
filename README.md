@@ -1,5 +1,7 @@
 # YOU — loja headless serverless na AWS
 
+[![CI](https://github.com/erickmorais1/you-aws/actions/workflows/ci.yml/badge.svg)](https://github.com/erickmorais1/you-aws/actions/workflows/ci.yml)
+
 Loja de tênis (6 produtos, um por propósito: corrida, social, trilha, skate, vôlei e basquete) publicada na AWS com **back-end serverless orientado a eventos** e **infraestrutura definida em CDK**.
 
 **Loja no ar:** https://d1akn7elu457t3.cloudfront.net
@@ -15,7 +17,7 @@ Projeto do Bootcamp AI/R — Desafio 1: Commerce serverless na AWS.
 **Síncrono (o cliente espera a resposta)**
 
 1. O navegador acessa o **CloudFront**. Os arquivos do site (HTML, CSS, JS) vêm do **S3**, que é privado: só o CloudFront consegue ler. Esses arquivos ficam em cache na borda.
-2. O CloudFront repassa tudo que começa com `/api/*` para o **API Gateway**, sem cache. Site e API ficam no mesmo endereço, então não há problema de CORS.
+2. O CloudFront repassa tudo que começa com `/api/*` para o **API Gateway**. A API nunca fica em cache no CloudFront, e o site e a API ficam no mesmo endereço, então não há problema de CORS.
 3. O API Gateway chama uma **Lambda** por rota:
    - `GET /api/produtos` → `listar-produtos`: lê o catálogo no DynamoDB.
    - `GET /api/pedidos/{id}` → `consultar-pedido`: devolve o status de um pedido.
@@ -40,7 +42,10 @@ Projeto do Bootcamp AI/R — Desafio 1: Commerce serverless na AWS.
 | Transação no DynamoDB | Baixar estoque e confirmar o pedido acontecem juntos ou não acontecem. |
 | Condição `status = PENDENTE` na confirmação | Torna o processamento idempotente: se a mesma mensagem chegar duas vezes, o estoque não é descontado duas vezes. |
 | Preço calculado no servidor | O cliente não consegue alterar o valor do pedido. |
-| CloudFront na frente de tudo | Entrega o site pela borda, com cache dos arquivos estáticos, e mantém `/api/*` sem cache porque estoque e pedidos mudam o tempo todo. |
+| CloudFront na frente de tudo | Entrega o site pela borda, com cache dos arquivos estáticos. Pedidos nunca ficam em cache, porque mudam o tempo todo. |
+| Cache de 30 s só no catálogo, dentro da Lambda | Alivia o DynamoDB: enquanto a Lambda está "quente", visitantes seguidos recebem a lista guardada na memória, sem nova leitura. Depois de uma compra, o site pede o catálogo com um parâmetro novo (`?atualizar=...`) e a Lambda pula o cache, mostrando o estoque atual. A validação do estoque acontece sempre no servidor, então um número desatualizado na tela nunca permite vender o que não existe. |
+| Alarme na DLQ | Mensagem na fila de erros significa um pedido que falhou 3 vezes. O alarme avisa por e-mail em até 1 minuto, em vez de o problema ficar escondido. |
+| Orçamento mensal | Um aviso por e-mail aos 80% do gasto real e quando a previsão passar de 100% protege a conta contra surpresas. |
 | DynamoDB sob demanda | Sem servidor para gerenciar e cobrança só pelo uso. |
 
 ## Estrutura do projeto
@@ -55,6 +60,12 @@ lambdas/
   processar-estoque/index.mjs   consumidor da fila SQS
 site/                           front-end estático (HTML, CSS e JS puros)
   data/products.json            catálogo inicial, carregado no DynamoDB no primeiro deploy
+  images/products/              fotos dos produtos (WebP)
+test/                           testes automatizados (Vitest)
+  lambdas/                      uma suíte por Lambda, com o DynamoDB e o EventBridge simulados
+  loja-you-stack.test.ts        verifica a infraestrutura gerada pelo CDK
+  front/vitrine.test.mjs        verifica o site: vitrine, filtros, compra e erros
+.github/workflows/ci.yml        integração contínua (GitHub Actions)
 docs/arquitetura.svg            diagrama da arquitetura
 ```
 
@@ -80,11 +91,16 @@ Ao final, o `cdk deploy` mostra os endereços em `Outputs`:
 - `UrlLoja`: endereço público da loja (CloudFront).
 - `UrlApi`: endereço direto do API Gateway.
 
-Opcional, para receber um e-mail a cada pedido novo (é preciso confirmar a assinatura pelo link que a AWS envia):
+Opcional, mas recomendado: com um e-mail informado, o deploy também liga os avisos. Você recebe um e-mail a cada pedido novo, um alerta se algo cair na DLQ e avisos de orçamento (é preciso confirmar cada assinatura pelo link que a AWS envia):
 
 ```bash
 npx cdk deploy -c email=voce@exemplo.com
+
+# opcional: limite mensal do orçamento em dólares (padrão: 10)
+npx cdk deploy -c email=voce@exemplo.com -c orcamentoUsd=5
 ```
+
+O orçamento vale para a **conta inteira**, e não só para esta stack. Sem e-mail, o orçamento não é criado, porque ele precisa de alguém para avisar.
 
 Para validar o template sem implantar: `npx cdk synth`.
 
@@ -109,6 +125,37 @@ Invoke-RestMethod "$loja/api/pedidos/$($r.pedidoId)"
 ```
 
 Para ver a recusa por estoque, peça uma quantidade maior do que a disponível (a API limita cada item a 10 unidades, então envie o mesmo produto em mais de um item). O pedido volta como `REJEITADO` com o motivo `Estoque insuficiente`, e o estoque não muda.
+
+## Testes e integração contínua
+
+```bash
+npm test
+```
+
+São 47 testes automatizados, que rodam em cerca de 10 segundos e **não precisam de conta AWS**:
+
+| Suíte | O que verifica |
+|---|---|
+| `criar-pedido` | validação (400), preço sempre vindo do banco, itens repetidos somados, evento publicado, falha de publicação (502 e pedido `FALHOU`) |
+| `processar-estoque` | transação única, pedido rejeitado por falta de estoque, **idempotência** (mensagem repetida não desconta duas vezes) e erros temporários que sobem para o SQS tentar de novo |
+| `listar-produtos` e `consultar-pedido` | ordenação, UTF-8, cache de 30 s (e como furá-lo), 404 e o e-mail do cliente que não vaza |
+| `loja-you-stack` | bucket privado, tabelas sob demanda, DLQ, regra do EventBridge, alarme, throttling, `/api/*` sem cache no CloudFront, e orçamento só com e-mail |
+| `front/vitrine` | 6 produtos, fotos, esgotado, busca e filtro juntos, fluxo de compra completo e erro da API |
+
+Cada pull request e cada envio ao GitHub dispara o fluxo de CI (`.github/workflows/ci.yml`), que instala as dependências, roda os testes e valida a infraestrutura com `cdk synth`.
+
+Os testes foram conferidos de propósito: quebrar o código (aceitar o preço do cliente, ignorar a idempotência, devolver o e-mail do cliente) faz o teste correspondente falhar.
+
+## Alarmes, orçamento e cache
+
+- **Alarme da DLQ:** o CloudWatch avisa pelo tópico `TopicoAlertas` assim que há uma mensagem na fila de erros.
+- **Orçamento mensal:** aviso aos 80% do gasto real e quando a previsão passar de 100% (veja "Como implantar").
+- **Cache do catálogo:** 30 segundos, na memória da Lambda `listar-produtos`. O cache não ficou no CloudFront porque a conta do bootcamp bloqueia a criação de políticas de cache e alterações na distribuição. A solução na Lambda não precisa de nenhuma permissão extra.
+
+- **Publicação do site sem invalidar o cache:** a política da organização da conta do bootcamp proíbe `cloudfront:CreateInvalidation`. Por isso o deploy não limpa o cache do CloudFront. Os arquivos do site são enviados com `Cache-Control: public, max-age=300`, e o site novo aparece em até 5 minutos depois de cada deploy. Em uma conta sem essa restrição, bastaria passar a distribuição ao `BucketDeployment` para invalidar na hora.
+
+- **Sem saída `UrlLoja` na stack:** ler o endereço do CloudFront (`DomainName`) exige uma permissão de leitura que a organização da conta bloqueou, e qualquer atualização falhava nesse ponto. O endereço da loja está no topo deste README.
+- **Deploy com `--no-rollback`:** se uma atualização falhar, a reversão automática também precisaria chamar ações bloqueadas e travaria a stack. Com `npx cdk deploy --no-rollback ...`, a stack fica no estado de falha e dá para corrigir e tentar de novo.
 
 ## Limitações conhecidas
 

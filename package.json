@@ -7,13 +7,20 @@
     "build": "tsc",
     "synth": "cdk synth",
     "deploy": "cdk deploy",
-    "destroy": "cdk destroy"
+    "destroy": "cdk destroy",
+    "test": "vitest run"
   },
   "devDependencies": {
+    "@aws-sdk/client-dynamodb": "^3.1192.0",
+    "@aws-sdk/client-eventbridge": "^3.1192.0",
+    "@aws-sdk/lib-dynamodb": "^3.1192.0",
     "@types/node": "^22.0.0",
     "aws-cdk": "^2.1000.0",
+    "aws-sdk-client-mock": "^4.1.0",
+    "jsdom": "^31.3.0",
     "ts-node": "^10.9.2",
-    "typescript": "~5.6.0"
+    "typescript": "~5.6.0",
+    "vitest": "^5.1.2"
   },
   "dependencies": {
     "aws-cdk-lib": "^2.200.0",

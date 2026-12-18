@@ -1,4 +1,11 @@
 node_modules
 cdk.out
 dist
+coverage
 *.js.map
+
+# arquivos da IDE e do sistema (não fazem parte do projeto)
+.idea/
+*.iml
+.vscode/
+.DS_Store
