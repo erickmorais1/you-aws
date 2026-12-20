@@ -12,6 +12,7 @@
      ============================================================ -->
 <link rel="stylesheet" href="css/theme-concreto.css">
 <!-- <link rel="stylesheet" href="css/theme-estudio.css"> -->
+<link rel="stylesheet" href="css/componentes.css">
 
 <link rel="icon" href="data:,">
 </head>
@@ -21,6 +22,12 @@
   <div class="wrap topo-conteudo">
     <a href="index.html" class="marca">YOU</a>
     <p class="slogan">seis passos, seis propósitos</p>
+    <nav class="menu" aria-label="Principal">
+      <a href="como-fiz.html">Como fiz</a>
+      <button type="button" id="btn-carrinho" class="btn-carrinho" aria-haspopup="dialog" aria-label="Abrir carrinho, 0 itens">
+        Carrinho <span id="carrinho-contagem" class="carrinho-contagem" hidden>0</span>
+      </button>
+    </nav>
   </div>
 </header>
 
@@ -53,34 +60,13 @@
 <footer class="rodape">
   <div class="wrap rodape-conteudo">
     <p>YOU — projeto de estudo, Bootcamp AI/R, Trilha Commerce.</p>
+    <p><a href="como-fiz.html">Como fiz</a> · <a href="https://github.com/erickmorais1/you-aws">Código no GitHub</a></p>
   </div>
 </footer>
 
-<!-- Janela de compra: aberta pelo app.js ao clicar em "Comprar" -->
-<dialog id="dialogo-compra" aria-labelledby="compra-titulo">
-  <form id="form-compra">
-    <h2 id="compra-titulo">Comprar</h2>
-    <p id="compra-resumo"></p>
-
-    <label>Nome
-      <input name="nome" required maxlength="100" autocomplete="name">
-    </label>
-    <label>E-mail
-      <input name="email" type="email" required autocomplete="email">
-    </label>
-    <label>Quantidade
-      <input name="quantidade" type="number" min="1" max="10" value="1" required>
-    </label>
-
-    <p id="compra-status" role="status" aria-live="polite"></p>
-
-    <div class="dialogo-acoes">
-      <button type="button" id="compra-fechar">Fechar</button>
-      <button type="submit" id="compra-enviar">Confirmar pedido</button>
-    </div>
-  </form>
-</dialog>
-
+<!-- A janela do carrinho é criada pelo carrinho.js -->
+<script src="js/comum.js"></script>
+<script src="js/carrinho.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

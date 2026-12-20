@@ -21,13 +21,12 @@
 <text x="515.0" y="146.5" font-size="14" font-weight="700" fill="#1a1a18" text-anchor="middle">S3</text>
 <text x="515.0" y="165.5" font-size="11" font-weight="400" fill="#6c6b62" text-anchor="middle">site estático</text>
 <text x="515.0" y="181.5" font-size="11" font-weight="400" fill="#6c6b62" text-anchor="middle">bucket privado (OAC)</text>
-<rect x="430" y="178" width="170" height="0" rx="10" fill="#ffffff" stroke="#1a1a18" stroke-width="2"/>
 <rect x="430" y="226" width="170" height="80" rx="10" fill="#ffffff" stroke="#1a1a18" stroke-width="2"/>
 <text x="515.0" y="260.5" font-size="14" font-weight="700" fill="#1a1a18" text-anchor="middle">API Gateway</text>
 <text x="515.0" y="279.5" font-size="11" font-weight="400" fill="#6c6b62" text-anchor="middle">REST · /api/*</text>
 <rect x="660" y="120" width="190" height="56" rx="10" fill="#ffffff" stroke="#1d4ed8" stroke-width="2"/>
 <text x="755.0" y="142.5" font-size="14" font-weight="700" fill="#1a1a18" text-anchor="middle">listar-produtos</text>
-<text x="755.0" y="161.5" font-size="11" font-weight="400" fill="#6c6b62" text-anchor="middle">GET /api/produtos</text>
+<text x="755.0" y="161.5" font-size="11" font-weight="400" fill="#6c6b62" text-anchor="middle">GET /api/produtos · cache 30 s</text>
 <rect x="660" y="190" width="190" height="56" rx="10" fill="#ffffff" stroke="#1d4ed8" stroke-width="2"/>
 <text x="755.0" y="212.5" font-size="14" font-weight="700" fill="#1a1a18" text-anchor="middle">consultar-pedido</text>
 <text x="755.0" y="231.5" font-size="11" font-weight="400" fill="#6c6b62" text-anchor="middle">GET /api/pedidos/{id}</text>
@@ -64,7 +63,7 @@
 <text x="515.0" y="488.5" font-size="11" font-weight="400" fill="#6c6b62" text-anchor="middle">TopicoPedidos</text>
 <rect x="200" y="440" width="140" height="70" rx="10" fill="#ffffff" stroke="#c2410c" stroke-width="2"/>
 <text x="270.0" y="469.5" font-size="14" font-weight="700" fill="#1a1a18" text-anchor="middle">E-mail da loja</text>
-<text x="270.0" y="488.5" font-size="11" font-weight="400" fill="#6c6b62" text-anchor="middle">assinatura opcional</text>
+<text x="270.0" y="488.5" font-size="11" font-weight="400" fill="#6c6b62" text-anchor="middle">novo pedido</text>
 <rect x="920" y="440" width="200" height="70" rx="10" fill="#ffffff" stroke="#c2410c" stroke-width="2"/>
 <text x="1020.0" y="461.5" font-size="14" font-weight="700" fill="#1a1a18" text-anchor="middle">SQS</text>
 <text x="1020.0" y="480.5" font-size="11" font-weight="400" fill="#6c6b62" text-anchor="middle">FilaEstoque</text>
@@ -72,9 +71,6 @@
 <rect x="1170" y="440" width="140" height="70" rx="10" fill="#ffffff" stroke="#c2410c" stroke-width="2"/>
 <text x="1240.0" y="469.5" font-size="14" font-weight="700" fill="#1a1a18" text-anchor="middle">processar-estoque</text>
 <text x="1240.0" y="488.5" font-size="11" font-weight="400" fill="#6c6b62" text-anchor="middle">Lambda</text>
-<rect x="920" y="570" width="200" height="56" rx="10" fill="#ffffff" stroke="#b91c1c" stroke-width="2"/>
-<text x="1020.0" y="592.5" font-size="14" font-weight="700" fill="#1a1a18" text-anchor="middle">DLQ</text>
-<text x="1020.0" y="611.5" font-size="11" font-weight="400" fill="#6c6b62" text-anchor="middle">mensagens que falharam</text>
 <path d="M755,316 V440" fill="none" stroke="#c2410c" stroke-width="2.2" stroke-dasharray="7 5" marker-end="url(#seta-laranja)"/>
 <text x="765" y="384" font-size="11" fill="#c2410c" text-anchor="start">publica PedidoCriado</text>
 <path d="M660,475 H600" fill="none" stroke="#c2410c" stroke-width="2.2" stroke-dasharray="7 5" marker-end="url(#seta-laranja)"/>
@@ -87,10 +83,30 @@
 <text x="1232" y="372" font-size="11" fill="#c2410c" text-anchor="end">baixa o estoque e</text>
 <text x="1232" y="387" font-size="11" fill="#c2410c" text-anchor="end">confirma o pedido</text>
 <text x="1232" y="402" font-size="11" fill="#c2410c" text-anchor="end">(uma transação)</text>
+<rect x="920" y="570" width="200" height="56" rx="10" fill="#ffffff" stroke="#b91c1c" stroke-width="2"/>
+<text x="1020.0" y="592.5" font-size="14" font-weight="700" fill="#1a1a18" text-anchor="middle">DLQ</text>
+<text x="1020.0" y="611.5" font-size="11" font-weight="400" fill="#6c6b62" text-anchor="middle">mensagens que falharam</text>
+<rect x="650" y="570" width="190" height="56" rx="10" fill="#ffffff" stroke="#b91c1c" stroke-width="2"/>
+<text x="745.0" y="592.5" font-size="14" font-weight="700" fill="#1a1a18" text-anchor="middle">Alarme (CloudWatch)</text>
+<text x="745.0" y="611.5" font-size="11" font-weight="400" fill="#6c6b62" text-anchor="middle">DLQ com 1 mensagem ou mais</text>
+<rect x="430" y="570" width="170" height="56" rx="10" fill="#ffffff" stroke="#b91c1c" stroke-width="2"/>
+<text x="515.0" y="592.5" font-size="14" font-weight="700" fill="#1a1a18" text-anchor="middle">SNS</text>
+<text x="515.0" y="611.5" font-size="11" font-weight="400" fill="#6c6b62" text-anchor="middle">TopicoAlertas</text>
+<rect x="230" y="570" width="150" height="56" rx="10" fill="#ffffff" stroke="#b91c1c" stroke-width="2"/>
+<text x="305.0" y="592.5" font-size="14" font-weight="700" fill="#1a1a18" text-anchor="middle">E-mail da loja</text>
+<text x="305.0" y="611.5" font-size="11" font-weight="400" fill="#6c6b62" text-anchor="middle">alerta de falha</text>
 <path d="M1020,510 V570" fill="none" stroke="#b91c1c" stroke-width="2.2" stroke-dasharray="7 5" marker-end="url(#seta-vermelha)"/>
 <text x="1030" y="545" font-size="11" fill="#b91c1c" text-anchor="start">após 3 falhas</text>
+<path d="M920,598 H840" fill="none" stroke="#b91c1c" stroke-width="2.2" stroke-dasharray="7 5" marker-end="url(#seta-vermelha)"/>
+<text x="880" y="590" font-size="11" fill="#b91c1c" text-anchor="middle">monitora</text>
+<path d="M650,598 H600" fill="none" stroke="#b91c1c" stroke-width="2.2" stroke-dasharray="7 5" marker-end="url(#seta-vermelha)"/>
+<text x="625" y="590" font-size="11" fill="#b91c1c" text-anchor="middle">alerta</text>
+<path d="M430,598 H380" fill="none" stroke="#b91c1c" stroke-width="2.2" stroke-dasharray="7 5" marker-end="url(#seta-vermelha)"/>
 <path d="M30,684 H70" stroke="#1d4ed8" stroke-width="2.2" marker-end="url(#seta-azul)"/>
 <text x="80" y="688" font-size="12" fill="#1a1a18">síncrono (o cliente espera a resposta)</text>
 <path d="M360,684 H400" stroke="#c2410c" stroke-width="2.2" stroke-dasharray="7 5" marker-end="url(#seta-laranja)"/>
 <text x="410" y="688" font-size="12" fill="#1a1a18">assíncrono (reação a evento)</text>
+<path d="M650,684 H690" stroke="#b91c1c" stroke-width="2.2" stroke-dasharray="7 5" marker-end="url(#seta-vermelha)"/>
+<text x="700" y="688" font-size="12" fill="#1a1a18">falha e alerta</text>
+<text x="860" y="688" font-size="12" fill="#6c6b62">AWS Budgets avisa por e-mail aos 80% do orçamento mensal da conta.</text>
 </svg>

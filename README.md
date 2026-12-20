@@ -16,12 +16,12 @@ Projeto do Bootcamp AI/R — Desafio 1: Commerce serverless na AWS.
 
 **Síncrono (o cliente espera a resposta)**
 
-1. O navegador acessa o **CloudFront**. Os arquivos do site (HTML, CSS, JS) vêm do **S3**, que é privado: só o CloudFront consegue ler. Esses arquivos ficam em cache na borda.
+1. O navegador acessa o **CloudFront**. Os arquivos do site (HTML, CSS, JS e fotos) vêm do **S3**, que é privado: só o CloudFront consegue ler. Esses arquivos ficam em cache na borda.
 2. O CloudFront repassa tudo que começa com `/api/*` para o **API Gateway**. A API nunca fica em cache no CloudFront, e o site e a API ficam no mesmo endereço, então não há problema de CORS.
 3. O API Gateway chama uma **Lambda** por rota:
    - `GET /api/produtos` → `listar-produtos`: lê o catálogo no DynamoDB.
    - `GET /api/pedidos/{id}` → `consultar-pedido`: devolve o status de um pedido.
-   - `POST /api/pedidos` → `criar-pedido`: valida o pedido, calcula o total **com o preço do banco** (nunca confia no preço enviado pelo cliente), grava o pedido como `PENDENTE` e responde `202` na hora.
+   - `POST /api/pedidos` → `criar-pedido`: recebe o carrinho inteiro (até 10 tipos de tênis, com até 10 unidades de cada), valida o pedido, calcula o total **com o preço do banco** (nunca confia no preço enviado pelo cliente), grava o pedido como `PENDENTE` e responde `202` na hora.
 
 **Assíncrono (reação a eventos)**
 
@@ -30,7 +30,7 @@ Projeto do Bootcamp AI/R — Desafio 1: Commerce serverless na AWS.
    - **SQS** (`FilaEstoque`) → Lambda `processar-estoque`: baixa o estoque e confirma o pedido numa **única transação** do DynamoDB. Se algum item não tiver estoque suficiente, nada é descontado e o pedido vira `REJEITADO`.
    - **SNS** (`TopicoPedidos`) → e-mail da loja (assinatura opcional).
 6. Se uma mensagem falhar 3 vezes, ela vai para a **DLQ** (fila de mensagens com erro), em vez de se perder.
-7. O site consulta `GET /api/pedidos/{id}` até o status deixar de ser `PENDENTE` e mostra o resultado ao cliente.
+7. O carrinho do site consulta `GET /api/pedidos/{id}` até o status deixar de ser `PENDENTE` e mostra o resultado ao cliente.
 
 ### Por que essas escolhas
 
@@ -48,6 +48,20 @@ Projeto do Bootcamp AI/R — Desafio 1: Commerce serverless na AWS.
 | Orçamento mensal | Um aviso por e-mail aos 80% do gasto real e quando a previsão passar de 100% protege a conta contra surpresas. |
 | DynamoDB sob demanda | Sem servidor para gerenciar e cobrança só pelo uso. |
 
+## O site
+
+HTML, CSS e JavaScript puros, sem framework e sem etapa de build. São três páginas:
+
+| Página | O que faz |
+|---|---|
+| `index.html` (vitrine) | Mostra os 6 tênis lidos da API, com busca e filtro por categoria juntos. Cada card leva à página do produto e tem o botão **Adicionar ao carrinho**. |
+| `produto.html?id=...` | Foto grande, descrição, destaques, preço e estoque de um tênis, com escolha de quantidade. Usa a mesma lista da API e escolhe o tênis pelo `id` da URL. |
+| `como-fiz.html` | Arquitetura (com o diagrama), caminho de um pedido, decisões, limites da conta do bootcamp e o uso de IA. |
+
+**Carrinho.** Guarda os itens no navegador (`localStorage`), com contador no menu, botões de mais, menos e remover, e total. O limite de cada tênis é o menor entre o estoque e 10 unidades (o limite da API). Se o estoque mudar enquanto o carrinho está guardado, ele se ajusta sozinho. **Finalizar** envia todos os tênis num único pedido e acompanha o resultado até a confirmação ou a recusa. Depois de um pedido, o site busca o catálogo de novo, furando o cache de 30 s, para mostrar o estoque atual.
+
+**Tema visual.** Há duas identidades prontas (`theme-concreto.css`, ativa, e `theme-estudio.css`). O que é comum às duas (menu, carrinho, página de produto) fica em `componentes.css`.
+
 ## Estrutura do projeto
 
 ```
@@ -59,14 +73,23 @@ lambdas/
   criar-pedido/index.mjs        POST /api/pedidos  (publica o evento)
   processar-estoque/index.mjs   consumidor da fila SQS
 site/                           front-end estático (HTML, CSS e JS puros)
+  index.html                    vitrine
+  produto.html                  página de um produto
+  como-fiz.html                 como o projeto foi feito
+  js/comum.js                   o que as páginas compartilham (API, fotos, preço)
+  js/carrinho.js                carrinho e finalização do pedido
+  js/app.js                     vitrine: busca, filtro e cards
+  js/produto.js                 página de produto
+  css/                          dois temas visuais + componentes.css (comum aos dois)
   data/products.json            catálogo inicial, carregado no DynamoDB no primeiro deploy
   images/products/              fotos dos produtos (WebP)
+  images/arquitetura.svg        diagrama exibido na página "Como fiz"
 test/                           testes automatizados (Vitest)
   lambdas/                      uma suíte por Lambda, com o DynamoDB e o EventBridge simulados
   loja-you-stack.test.ts        verifica a infraestrutura gerada pelo CDK
-  front/vitrine.test.mjs        verifica o site: vitrine, filtros, compra e erros
+  front/                        verifica o site: vitrine, carrinho, página de produto e links das páginas
 .github/workflows/ci.yml        integração contínua (GitHub Actions)
-docs/arquitetura.svg            diagrama da arquitetura
+docs/arquitetura.svg            diagrama da arquitetura (também em PNG)
 ```
 
 ## Como implantar
@@ -88,8 +111,9 @@ npx cdk deploy        # cria tudo e publica o site
 
 Ao final, o `cdk deploy` mostra os endereços em `Outputs`:
 
-- `UrlLoja`: endereço público da loja (CloudFront).
 - `UrlApi`: endereço direto do API Gateway.
+
+O endereço público da loja (o domínio do CloudFront) não aparece mais nas saídas do deploy; ele está no topo deste README e, na AWS, em CloudFront → Distributions.
 
 Opcional, mas recomendado: com um e-mail informado, o deploy também liga os avisos. Você recebe um e-mail a cada pedido novo, um alerta se algo cair na DLQ e avisos de orçamento (é preciso confirmar cada assinatura pelo link que a AWS envia):
 
@@ -106,7 +130,7 @@ Para validar o template sem implantar: `npx cdk synth`.
 
 ## Como testar
 
-Pelo navegador: abra a `UrlLoja`, clique em **Comprar** em um tênis, preencha os dados e confirme. A janela mostra "Pedido recebido" e, em seguida, "Pedido confirmado" ou o motivo da recusa.
+Pelo navegador: abra a loja, clique em **Adicionar ao carrinho** em um ou mais tênis, abra o **Carrinho**, preencha nome e e-mail e finalize. A janela mostra "Pedido recebido" e, em seguida, "Pedido confirmado" ou o motivo da recusa. Clique no nome de um tênis para ver a página dele.
 
 Pela linha de comando (PowerShell):
 
@@ -132,7 +156,7 @@ Para ver a recusa por estoque, peça uma quantidade maior do que a disponível (
 npm test
 ```
 
-São 47 testes automatizados, que rodam em cerca de 10 segundos e **não precisam de conta AWS**:
+São cerca de 100 testes automatizados, que rodam em cerca de 20 segundos e **não precisam de conta AWS**:
 
 | Suíte | O que verifica |
 |---|---|
@@ -140,7 +164,10 @@ São 47 testes automatizados, que rodam em cerca de 10 segundos e **não precisa
 | `processar-estoque` | transação única, pedido rejeitado por falta de estoque, **idempotência** (mensagem repetida não desconta duas vezes) e erros temporários que sobem para o SQS tentar de novo |
 | `listar-produtos` e `consultar-pedido` | ordenação, UTF-8, cache de 30 s (e como furá-lo), 404 e o e-mail do cliente que não vaza |
 | `loja-you-stack` | bucket privado, tabelas sob demanda, DLQ, regra do EventBridge, alarme, throttling, `/api/*` sem cache no CloudFront, e orçamento só com e-mail |
-| `front/vitrine` | 6 produtos, fotos, esgotado, busca e filtro juntos, fluxo de compra completo e erro da API |
+| `front/vitrine` | 6 produtos, foto de cada um, links para o produto, esgotado, busca e filtro juntos e erro da API |
+| `front/carrinho` | adicionar respeitando estoque e limite de 10, carrinho guardado no navegador (inclusive dados corrompidos), `+`, `−` e `×`, pedido com vários tênis, confirmado, rejeitado e erro da API |
+| `front/produto` | tênis escolhido pelo `id` da URL, `id` inexistente ou malicioso, quantidade, esgotado e estoque novo depois da compra |
+| `front/paginas` | nenhum link, imagem, script ou estilo quebrado nas páginas, texto alternativo, navegação, conteúdo do "Como fiz" e uma foto para cada produto |
 
 Cada pull request e cada envio ao GitHub dispara o fluxo de CI (`.github/workflows/ci.yml`), que instala as dependências, roda os testes e valida a infraestrutura com `cdk synth`.
 
@@ -161,7 +188,8 @@ Os testes foram conferidos de propósito: quebrar o código (aceitar o preço do
 
 Este é um projeto de estudo, e alguns pontos ficaram de fora de propósito:
 
-- Cada pedido tem um único tipo de produto na interface (a API já aceita vários itens).
+- O carrinho fica no navegador de cada pessoa: não há conta de cliente nem carrinho compartilhado entre aparelhos.
+- A página de produto usa a lista completa da API (são só 6 produtos). Com um catálogo grande, valeria criar `GET /api/produtos/{id}`.
 - Não há autenticação, pagamento nem frete.
 - A listagem usa `Scan` no DynamoDB, adequado para um catálogo pequeno.
 - A API é pública e limitada por throttling no API Gateway (20 requisições por segundo, com rajada de 40).
