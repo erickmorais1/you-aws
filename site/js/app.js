@@ -85,7 +85,7 @@ function avisoEstoque(p) {
 }
 
 function cartaoProduto(p) {
-  const paginaDoProduto = `produto.html?id=${encodeURIComponent(p.id)}`;
+  const paginaDoProduto = `tenis-${encodeURIComponent(p.id)}.html`;
   return `
     <article class="card" style="--cor-produto:${p.corPrincipal}">
       <a class="card-imagem" href="${paginaDoProduto}" tabindex="-1" aria-hidden="true">
