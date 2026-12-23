@@ -214,6 +214,6 @@ Para atualizar as páginas de GEO depois de mudar o catálogo ou a lista de usos
 node scripts/gerar-geo.mjs
 ```
 
-### Observação de implantação
+### Publicação
 
-Na conta usada, a política da organização nega uma leitura do CloudFront (`AWS::CloudFront::OriginAccessControl`). Por isso, depois da criação da Lambda de IA e das rotas, a atualização da distribuição falhou e a stack ficou em `UPDATE_FAILED`. A loja e a IA funcionam normalmente, e essa mensagem é só o estado registrado no CloudFormation. As mudanças seguintes no código da Lambda foram publicadas com `aws lambda update-function-code`, e as páginas com `aws s3 sync`.
+Tudo é publicado com `npx cdk deploy -c email=<seu-email>`, que atualiza a Lambda de IA, as rotas e o site. Durante o desenvolvimento, uma permissão do CloudFront negada pela conta do bootcamp deixou a stack temporariamente em `UPDATE_FAILED`. Nesse período, o código da Lambda foi publicado com `aws lambda update-function-code` e as páginas com `aws s3 sync`. Depois que a permissão foi liberada, um novo `cdk deploy` terminou em `UPDATE_COMPLETE`, e o CDK voltou a ser a única forma de publicar.
