@@ -11,6 +11,7 @@
     "test": "vitest run"
   },
   "devDependencies": {
+    "@aws-sdk/client-bedrock-runtime": "^3.1195.0",
     "@aws-sdk/client-dynamodb": "^3.1192.0",
     "@aws-sdk/client-eventbridge": "^3.1192.0",
     "@aws-sdk/lib-dynamodb": "^3.1192.0",

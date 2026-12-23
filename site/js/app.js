@@ -15,11 +15,14 @@ const el = {
   filtros: document.getElementById("filtro-categorias"),
   contador: document.getElementById("contador"),
   vazio: document.getElementById("vazio"),
+  botaoIa: document.getElementById("btn-busca-ia"),
 };
 
 let produtos = [];          // catálogo completo, como veio da API
 let categoriaAtiva = "Todos";
 let termoBusca = "";
+let idsSemanticos = null;   // ids na ordem devolvida pela busca inteligente (null = filtro de texto normal)
+let mensagemBusca = "";     // aviso da busca inteligente (carregando, erro...)
 
 async function carregarCatalogo() {
   try {
@@ -57,6 +60,12 @@ function montarFiltros(lista) {
 }
 
 function produtosFiltrados() {
+  if (idsSemanticos) {
+    const porId = new Map(produtos.map(p => [p.id, p]));
+    return idsSemanticos
+      .map(id => porId.get(id))
+      .filter(p => p && (categoriaAtiva === "Todos" || p.categoria === categoriaAtiva));
+  }
   const termo = termoBusca.trim().toLowerCase();
   return produtos.filter(p => {
     const passaCategoria = categoriaAtiva === "Todos" || p.categoria === categoriaAtiva;
@@ -109,9 +118,15 @@ function cartaoProduto(p) {
 function renderizar() {
   const lista = produtosFiltrados();
 
-  el.contador.textContent = lista.length === produtos.length
-    ? `${produtos.length} tênis no catálogo`
-    : `${lista.length} de ${produtos.length} tênis`;
+  if (mensagemBusca) {
+    el.contador.textContent = mensagemBusca;
+  } else if (idsSemanticos) {
+    el.contador.textContent = `${lista.length} mais parecido${lista.length === 1 ? "" : "s"} com “${termoBusca}”, do mais ao menos relevante`;
+  } else {
+    el.contador.textContent = lista.length === produtos.length
+      ? `${produtos.length} tênis no catálogo`
+      : `${lista.length} de ${produtos.length} tênis`;
+  }
 
   el.vazio.hidden = lista.length > 0;
   el.vitrine.innerHTML = lista.map(cartaoProduto).join("");
@@ -129,8 +144,47 @@ el.busca.addEventListener("input", (e) => {
   clearTimeout(temporizador);
   temporizador = setTimeout(() => {
     termoBusca = e.target.value;
+    idsSemanticos = null;   // digitando de novo: volta ao filtro de texto
+    mensagemBusca = "";
     renderizar();
   }, 150);
+});
+
+// Busca inteligente: a API compara o sentido da frase com o de cada tênis (embeddings do Bedrock).
+async function buscarComIA() {
+  const consulta = el.busca.value.trim();
+  clearTimeout(temporizador);
+  if (!produtos.length) return;
+  termoBusca = consulta;
+
+  if (consulta.length < 2) {
+    idsSemanticos = null;
+    mensagemBusca = "Escreva pelo menos 2 letras para usar a busca inteligente.";
+  } else if (MODO_LOCAL) {
+    idsSemanticos = null;
+    mensagemBusca = "A busca inteligente só funciona no site publicado. Mostrando a busca por texto.";
+  } else {
+    el.botaoIa.disabled = true;
+    el.contador.textContent = "Buscando…";
+    try {
+      const resposta = await fetch(`${API_BASE}/busca?q=${encodeURIComponent(consulta)}`);
+      if (!resposta.ok) throw new Error(`HTTP ${resposta.status}`);
+      idsSemanticos = (await resposta.json()).resultados.map(r => r.id);
+      mensagemBusca = "";
+    } catch (erro) {
+      console.error("Falha na busca inteligente:", erro);
+      idsSemanticos = null;
+      mensagemBusca = "A busca inteligente não respondeu agora. Mostrando a busca por texto.";
+    } finally {
+      el.botaoIa.disabled = false;
+    }
+  }
+  renderizar();
+}
+
+el.botaoIa.addEventListener("click", buscarComIA);
+el.busca.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") { e.preventDefault(); buscarComIA(); }
 });
 
 Carrinho.iniciar({ atualizarCatalogo: atualizarEstoque });

@@ -8,7 +8,7 @@ Loja de tênis (6 produtos, um por propósito: corrida, social, trilha, skate, v
 
 Projeto do Bootcamp AI/R — Desafio 1: Commerce serverless na AWS.
 
-## Arquitetura
+## Arquiteturaa
 
 ![Diagrama da arquitetura](docs/arquitetura.svg)
 

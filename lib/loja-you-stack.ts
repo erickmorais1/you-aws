@@ -13,6 +13,7 @@ import * as sns from 'aws-cdk-lib/aws-sns';
 import * as subs from 'aws-cdk-lib/aws-sns-subscriptions';
 import * as eventSources from 'aws-cdk-lib/aws-lambda-event-sources';
 import * as cr from 'aws-cdk-lib/custom-resources';
+import * as iam from 'aws-cdk-lib/aws-iam';
 import * as cloudwatch from 'aws-cdk-lib/aws-cloudwatch';
 import * as cwActions from 'aws-cdk-lib/aws-cloudwatch-actions';
 import * as budgets from 'aws-cdk-lib/aws-budgets';
@@ -22,6 +23,12 @@ import * as cloudfront from 'aws-cdk-lib/aws-cloudfront';
 import * as origins from 'aws-cdk-lib/aws-cloudfront-origins';
 
 const ESTOQUE_INICIAL = 20;
+
+// Modelos do Amazon Bedrock (us-east-1). O Nova é chamado por um "perfil de inferência"
+// (prefixo us.), que o Bedrock roteia entre regiões dos EUA.
+const MODELO_EMBEDDING = 'amazon.titan-embed-text-v2:0';
+const MODELO_TEXTO = 'us.amazon.nova-2-lite-v1:0';
+const MODELO_TEXTO_BASE = MODELO_TEXTO.replace(/^(us|eu|apac|global)\./, '');
 
 export class LojaYouStack extends cdk.Stack {
   constructor(scope: Construct, id: string, props?: cdk.StackProps) {
@@ -39,6 +46,14 @@ export class LojaYouStack extends cdk.Stack {
 
     const tabelaPedidos = new dynamodb.Table(this, 'TabelaPedidos', {
       partitionKey: { name: 'pedidoId', type: dynamodb.AttributeType.STRING },
+      billingMode: dynamodb.BillingMode.PAY_PER_REQUEST,
+      removalPolicy: cdk.RemovalPolicy.DESTROY,
+    });
+
+    // Índice da busca semântica: um vetor (embedding) por produto e por texto da loja.
+    // Fica separado de TabelaProdutos para a vitrine (/api/produtos) não carregar vetores.
+    const tabelaIndice = new dynamodb.Table(this, 'TabelaIndiceBusca', {
+      partitionKey: { name: 'id', type: dynamodb.AttributeType.STRING },
       billingMode: dynamodb.BillingMode.PAY_PER_REQUEST,
       removalPolicy: cdk.RemovalPolicy.DESTROY,
     });
@@ -186,7 +201,7 @@ export class LojaYouStack extends cdk.Stack {
     // ------------------------------------------------------------------
     // 3) LAMBDAS
     // ------------------------------------------------------------------
-    const criarLambda = (nome: string, pasta: string, timeoutSeg: number) =>
+    const criarLambda = (nome: string, pasta: string, timeoutSeg: number, ambiente: Record<string, string> = {}) =>
       new lambda.Function(this, nome, {
         runtime: lambda.Runtime.NODEJS_22_X,
         handler: 'index.handler',
@@ -197,6 +212,7 @@ export class LojaYouStack extends cdk.Stack {
           TABELA_PRODUTOS: tabelaProdutos.tableName,
           TABELA_PEDIDOS: tabelaPedidos.tableName,
           BARRAMENTO: barramento.eventBusName,
+          ...ambiente,
         },
         logGroup: new logs.LogGroup(this, `${nome}Logs`, {
           retention: logs.RetentionDays.ONE_WEEK,
@@ -209,7 +225,30 @@ export class LojaYouStack extends cdk.Stack {
     const consultarPedido = criarLambda('ConsultarPedido', 'consultar-pedido', 10);
     const processarEstoque = criarLambda('ProcessarEstoque', 'processar-estoque', 10);
 
+    // IA: busca semântica (GET /api/busca) e assistente RAG (POST /api/assistente) na mesma Lambda.
+    // Timeout de 28 s: o API Gateway corta a resposta em 29 s.
+    const ia = criarLambda('Ia', 'ia', 28, {
+      TABELA_INDICE: tabelaIndice.tableName,
+      MODELO_EMBEDDING,
+      MODELO_TEXTO,
+    });
+
     // Permissões mínimas: cada Lambda só mexe no que precisa.
+    tabelaProdutos.grantReadData(ia);
+    tabelaIndice.grantReadWriteData(ia);
+    ia.addToRolePolicy(new iam.PolicyStatement({
+      actions: ['bedrock:InvokeModel'],
+      resources: [
+        `arn:aws:bedrock:*::foundation-model/${MODELO_EMBEDDING}`,
+        `arn:aws:bedrock:*::foundation-model/${MODELO_TEXTO_BASE}`,
+        cdk.Stack.of(this).formatArn({
+          service: 'bedrock',
+          resource: 'inference-profile',
+          resourceName: MODELO_TEXTO,
+          arnFormat: cdk.ArnFormat.SLASH_RESOURCE_NAME,
+        }),
+      ],
+    }));
     tabelaProdutos.grantReadData(listarProdutos);
     tabelaProdutos.grantReadData(criarPedido);
     tabelaPedidos.grantWriteData(criarPedido);
@@ -232,6 +271,11 @@ export class LojaYouStack extends cdk.Stack {
         stageName: 'prod',
         throttlingRateLimit: 20,
         throttlingBurstLimit: 40,
+        // Cada chamada de IA custa dinheiro: limite bem menor que o da loja.
+        methodOptions: {
+          '/api/busca/GET': { throttlingRateLimit: 5, throttlingBurstLimit: 10 },
+          '/api/assistente/POST': { throttlingRateLimit: 2, throttlingBurstLimit: 5 },
+        },
       },
     });
     const raizApi = api.root.addResource('api');
@@ -245,6 +289,13 @@ export class LojaYouStack extends cdk.Stack {
     pedidos
       .addResource('{id}')
       .addMethod('GET', new apigw.LambdaIntegration(consultarPedido));
+
+    raizApi
+      .addResource('busca')
+      .addMethod('GET', new apigw.LambdaIntegration(ia));
+    raizApi
+      .addResource('assistente')
+      .addMethod('POST', new apigw.LambdaIntegration(ia));
 
     // ------------------------------------------------------------------
     // 5) SITE — S3 (origem) + CloudFront (CDN)
