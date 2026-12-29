@@ -67,7 +67,7 @@ def invoke(payload, context):
         sessoes[chave] = (s, criar(s))
     s, agente = sessoes[chave]
     s.nova_mensagem(texto)
-        return {"resposta": str(agente(texto)).replace("**", "").strip()}
+    return {"resposta": str(agente(texto)).replace("**", "").strip()}
 
 if __name__ == "__main__":
     app.run()
