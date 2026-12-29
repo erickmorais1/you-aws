@@ -1,0 +1,12 @@
+# YOU
+
+> Loja de tênis com um modelo por propósito. Projeto de estudo, sem pagamento nem frete.
+
+## Produtos
+
+- [Voa Runner](https://d1akn7elu457t3.cloudfront.net/tenis-corrida-01.html): Corrida, R$ 349,90. Entressola em espuma leve e cabedal em malha respirável, feito para quem soma quilômetros no asfalto sem pesar o pé. Indicado para: corrida de rua, treinos longos no asfalto, corrida diária, caminhada rápida.
+- [Cortez Executivo](https://d1akn7elu457t3.cloudfront.net/tenis-social-01.html): Social, R$ 429,90. Couro legítimo com acabamento fosco e forro em microfibra — do escritório ao jantar sem trocar de sapato. Indicado para: trabalho no escritório, reuniões, jantar, eventos formais, uso diário com roupa social.
+- [Rocha Trail](https://d1akn7elu457t3.cloudfront.net/tenis-trilha-01.html): Trilha, R$ 549,90. Cano alto impermeável e sola travada para terreno instável — feita para trilha longa e imprevisível. Indicado para: trilha longa, caminhada em terreno irregular, dias de chuva, poças e terreno molhado, lama e barro, trekking.
+- [Beco Skate](https://d1akn7elu457t3.cloudfront.net/tenis-skate-01.html): Skate, R$ 299,90. Sola vulcanizada com boa resposta de flip e reforço nas costuras onde o desgaste é maior. Indicado para: andar de skate, skatepark, manobras de flip, uso na rua com desgaste forte.
+- [Saque Pro](https://d1akn7elu457t3.cloudfront.net/tenis-volei-01.html): Vôlei, R$ 379,90. Entressola responsiva para saltos repetidos e cabedal reforçado na lateral para mudanças rápidas de direção. Indicado para: vôlei em quadra, treinos com saltos repetidos, mudanças rápidas de direção, saque e ataque.
+- [Garrafão King](https://d1akn7elu457t3.cloudfront.net/tenis-basquete-01.html): Basquete, R$ 599,90. Cano médio com trava de tornozelo e amortecimento reforçado no calcanhar para pouso de salto. Indicado para: basquete em quadra, saltos e arremessos, pouso de salto, proteção do tornozelo.

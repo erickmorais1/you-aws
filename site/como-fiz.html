@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Como eu fiz — YOU</title>
+<meta name="description" content="Como a loja YOU foi construída: arquitetura serverless na AWS, fluxo de um pedido, decisões, limites da conta e uso de IA.">
+
+<link rel="stylesheet" href="css/theme-concreto.css">
+<!-- <link rel="stylesheet" href="css/theme-estudio.css"> -->
+<link rel="stylesheet" href="css/componentes.css">
+
+<link rel="icon" href="data:,">
+</head>
+<body>
+
+<header class="topo">
+  <div class="wrap topo-conteudo">
+    <a href="index.html" class="marca">YOU</a>
+    <p class="slogan">seis passos, seis propósitos</p>
+    <nav class="menu" aria-label="Principal">
+      <a href="index.html">Loja</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap como-fiz">
+  <h1>Como eu fiz a YOU</h1>
+  <p class="intro">
+    A YOU é uma loja de tênis <strong>headless e serverless na AWS</strong>: o site é estático e conversa
+    com uma API feita só de funções Lambda. Aqui está o que acontece por trás de cada compra,
+    as decisões que tomei e o que não saiu como eu esperava.
+  </p>
+
+  <h2>Arquitetura</h2>
+  <figure class="diagrama">
+    <img src="images/arquitetura.svg" width="1340" height="720"
+         alt="Diagrama da arquitetura: o navegador acessa o CloudFront, que serve o site pelo S3 e a API pelo API Gateway. As Lambdas leem e gravam no DynamoDB. O pedido gera um evento no EventBridge, que alimenta uma fila SQS, processada por uma Lambda, e um tópico SNS que avisa por e-mail. Falhas vão para uma DLQ monitorada por um alarme.">
+    <figcaption>Em azul, o que o cliente espera. Em laranja, o que acontece depois, por eventos. Em vermelho, o que acontece quando algo falha. <a href="images/arquitetura.svg">Abrir o diagrama em tamanho real</a>.</figcaption>
+  </figure>
+
+  <h2>O caminho de um pedido</h2>
+  <ol>
+    <li><strong>Síncrono.</strong> O site envia o carrinho ao API Gateway. A Lambda valida os dados, calcula o total com o preço que está no banco (nunca o que vem do navegador), grava o pedido como <em>pendente</em> e responde na hora.</li>
+    <li>A mesma Lambda publica o evento <code>PedidoCriado</code> no EventBridge.</li>
+    <li><strong>Assíncrono.</strong> Uma regra entrega o evento a uma fila SQS e a um tópico SNS, que avisa a loja por e-mail.</li>
+    <li>Uma segunda Lambda lê a fila e, numa única transação do DynamoDB, baixa o estoque e confirma o pedido. Sem estoque suficiente, nada é descontado e o pedido é rejeitado.</li>
+    <li>Enquanto isso, o site pergunta pelo status do pedido até ele deixar de ser pendente e mostra o resultado.</li>
+  </ol>
+
+  <h2>Decisões que eu defendo</h2>
+  <ul>
+    <li><strong>Preço sempre vindo do servidor.</strong> O cliente não consegue alterar o valor do pedido.</li>
+    <li><strong>Processamento idempotente.</strong> Se a mesma mensagem chegar duas vezes, o estoque não é descontado duas vezes.</li>
+    <li><strong>Fila, DLQ e alarme.</strong> Um pedido que falha 3 vezes vai para a fila de erros e dispara um aviso por e-mail, em vez de sumir.</li>
+    <li><strong>Bucket privado.</strong> Só o CloudFront consegue ler os arquivos do site.</li>
+    <li><strong>Cache de 30 segundos no catálogo.</strong> Alivia o DynamoDB, e a validação do estoque acontece sempre no servidor.</li>
+    <li><strong>Tudo como código e com testes.</strong> A infraestrutura inteira está em CDK, e testes automatizados rodam a cada envio ao GitHub.</li>
+  </ul>
+
+  <h2>O que a conta do bootcamp não deixou eu fazer</h2>
+  <p>
+    No meio do projeto, a organização da conta passou a bloquear criar políticas de cache, alterar a
+    distribuição do CloudFront e limpar o cache depois de um deploy. Em vez de insistir, adaptei o projeto:
+    o cache do catálogo ficou dentro da Lambda, e os arquivos do site têm validade curta (5 minutos),
+    então uma versão nova aparece em poucos minutos. As falhas de deploy desse caminho também me
+    ensinaram a usar <code>--no-rollback</code> para a stack não travar.
+  </p>
+
+  <h2>Uso de IA</h2>
+  <p>
+    Usei o <strong>Claude</strong> (Anthropic) como assistente de programação. Ele propôs opções de
+    arquitetura, escreveu o código das Lambdas, da infraestrutura em CDK, do site e dos testes, e me
+    ajudou a entender os erros de deploy. Eu escolhi a arquitetura entre as opções apresentadas,
+    estudei o código para conseguir explicá-lo, executei os deploys na minha conta da AWS, testei a loja
+    e revisei o resultado.
+  </p>
+
+  <h2>Código</h2>
+  <p>
+    Tudo está no repositório <a href="https://github.com/erickmorais1/you-aws">github.com/erickmorais1/you-aws</a>,
+    com o README explicando como testar e implantar.
+  </p>
+</main>
+
+<footer class="rodape">
+  <div class="wrap rodape-conteudo">
+    <p>YOU — projeto de estudo, Bootcamp AI/R, Trilha Commerce.</p>
+    <p><a href="index.html">← Voltar à loja</a></p>
+  </div>
+</footer>
+
+</body>
+</html>

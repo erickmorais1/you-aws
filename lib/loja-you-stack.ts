@@ -275,6 +275,7 @@ export class LojaYouStack extends cdk.Stack {
         methodOptions: {
           '/api/busca/GET': { throttlingRateLimit: 5, throttlingBurstLimit: 10 },
           '/api/assistente/POST': { throttlingRateLimit: 2, throttlingBurstLimit: 5 },
+          '/api/agente/POST': { throttlingRateLimit: 2, throttlingBurstLimit: 5 },
         },
       },
     });
@@ -296,6 +297,16 @@ export class LojaYouStack extends cdk.Stack {
     raizApi
       .addResource('assistente')
       .addMethod('POST', new apigw.LambdaIntegration(ia));
+
+    const agenteArn = this.node.tryGetContext('agenteArn');
+    if (agenteArn) {
+      const agente = criarLambda('Agente', 'agente', 28, { AGENTE_ARN: agenteArn });
+      agente.addToRolePolicy(new iam.PolicyStatement({
+        actions: ['bedrock-agentcore:InvokeAgentRuntime'],
+        resources: [agenteArn, agenteArn + '/*'],
+      }));
+      raizApi.addResource('agente').addMethod('POST', new apigw.LambdaIntegration(agente));
+    }
 
     // ------------------------------------------------------------------
     // 5) SITE — S3 (origem) + CloudFront (CDN)

@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tênis — YOU</title>
+<meta name="description" content="Detalhes do tênis: descrição, destaques, preço e estoque.">
+
+<link rel="stylesheet" href="css/theme-concreto.css">
+<!-- <link rel="stylesheet" href="css/theme-estudio.css"> -->
+<link rel="stylesheet" href="css/componentes.css">
+
+<link rel="icon" href="data:,">
+</head>
+<body>
+
+<header class="topo">
+  <div class="wrap topo-conteudo">
+    <a href="index.html" class="marca">YOU</a>
+    <p class="slogan">seis passos, seis propósitos</p>
+    <nav class="menu" aria-label="Principal">
+      <a href="como-fiz.html">Como fiz</a>
+      <button type="button" id="btn-carrinho" class="btn-carrinho" aria-haspopup="dialog" aria-label="Abrir carrinho, 0 itens">
+        Carrinho <span id="carrinho-contagem" class="carrinho-contagem" hidden>0</span>
+      </button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <p class="voltar"><a href="index.html">← Voltar à vitrine</a></p>
+
+  <article id="produto" class="produto" aria-live="polite">
+    <p class="carregando">Carregando o tênis…</p>
+    <!-- o produto é montado aqui pelo produto.js -->
+  </article>
+</main>
+
+<footer class="rodape">
+  <div class="wrap rodape-conteudo">
+    <p>YOU — projeto de estudo, Bootcamp AI/R, Trilha Commerce.</p>
+    <p><a href="como-fiz.html">Como fiz</a> · <a href="https://github.com/erickmorais1/you-aws">Código no GitHub</a></p>
+  </div>
+</footer>
+
+<!-- A janela do carrinho é criada pelo carrinho.js -->
+<script src="js/comum.js"></script>
+<script src="js/carrinho.js"></script>
+<script src="js/chat.js"></script>
+<script src="js/produto.js"></script>
+</body>
+</html>

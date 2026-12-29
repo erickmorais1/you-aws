@@ -1,0 +1,27 @@
+name: CI
+
+# Roda a cada envio (push) e a cada pull request.
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Testes automatizados
+        run: npm test
+
+      - name: Validar a infraestrutura (cdk synth)
+        run: npx cdk synth --quiet

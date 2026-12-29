@@ -1,0 +1,527 @@
+/* YOU — componentes.css
+   Estilo do que é comum às duas identidades visuais (theme-concreto e theme-estudio):
+   menu do topo, carrinho, mensagem de aviso, página de produto e página "Como fiz".
+
+   Os temas usam nomes de cores diferentes (--accent num, --petroleo no outro).
+   Aqui eles são traduzidos para nomes iguais (--c-*), e o resto do arquivo só usa esses. */
+
+:root {
+  --c-acento: var(--accent, var(--petroleo));
+  --c-tinta: var(--ink);
+  --c-mudo: var(--ink-muted);
+  --c-borda: var(--border);
+  --c-fundo: var(--bg);
+  --c-superficie: var(--bg-card, var(--bg));
+  --c-raio: var(--radius);
+  --c-fonte-titulo: var(--font-display);
+  --c-fonte-corpo: var(--font-body);
+}
+
+/* o atributo hidden precisa vencer qualquer "display" definido nas regras abaixo */
+[hidden] { display: none !important; }
+
+/* ---------- menu do topo ---------- */
+.menu {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.menu a {
+  font-weight: 700;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  text-decoration: none;
+}
+
+.menu a:hover { text-decoration: underline; }
+
+.btn-carrinho {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border: 2px solid currentColor;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font-family: var(--c-fonte-corpo);
+  font-weight: 700;
+  font-size: 0.82rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.btn-carrinho:hover {
+  background: var(--c-acento);
+  border-color: var(--c-acento);
+  color: #fff;
+}
+
+.carrinho-contagem {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding-inline: 6px;
+  border-radius: 11px;
+  background: var(--c-acento);
+  color: #fff;
+  font-size: 0.75rem;
+  line-height: 1;
+}
+
+.btn-carrinho:hover .carrinho-contagem {
+  background: #fff;
+  color: var(--c-acento);
+}
+
+/* ---------- cards: links para a página do produto ---------- */
+.card-nome a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.card-nome a:hover { text-decoration: underline; }
+
+a.card-imagem { text-decoration: none; }
+
+/* ---------- aviso rápido ("Voa Runner adicionado ao carrinho.") ---------- */
+.aviso {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 1000;
+  max-width: min(90vw, 420px);
+  padding: 12px 18px;
+  border-radius: var(--c-raio);
+  background: var(--c-tinta);
+  color: var(--c-fundo);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 16px);
+  transition: opacity 0.2s, transform 0.2s;
+}
+
+.aviso.visivel {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* ---------- janela (dialog) ---------- */
+dialog {
+  width: min(520px, 94vw);
+  max-height: 92vh;
+  padding: 0;
+  border: 2px solid var(--c-tinta);
+  border-radius: var(--c-raio);
+  background: var(--c-superficie);
+  color: var(--c-tinta);
+}
+
+dialog::backdrop { background: rgba(0, 0, 0, 0.55); }
+
+/* ---------- carrinho ---------- */
+#form-carrinho {
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.carrinho-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.carrinho-topo h2 {
+  margin: 0;
+  font-family: var(--c-fonte-titulo);
+  font-size: 1.4rem;
+}
+
+.carrinho-x,
+.carrinho-remover {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--c-mudo);
+  font-size: 1.4rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.carrinho-x:hover,
+.carrinho-remover:hover { background: var(--c-borda); color: var(--c-tinta); }
+
+.carrinho-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.carrinho-item {
+  display: grid;
+  grid-template-columns: 72px 1fr auto;
+  grid-template-areas:
+    "foto info remover"
+    "foto qtd  subtotal";
+  align-items: center;
+  gap: 6px 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--c-borda);
+}
+
+.carrinho-item img {
+  grid-area: foto;
+  width: 72px;
+  height: 48px;
+  object-fit: cover;
+  border-radius: 4px;
+  background: #111;
+}
+
+.carrinho-item-info {
+  grid-area: info;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.carrinho-item-info span { color: var(--c-mudo); font-size: 0.8rem; }
+
+.carrinho-quantidade {
+  grid-area: qtd;
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  border: 1px solid var(--c-tinta);
+  border-radius: 999px;
+}
+
+.carrinho-quantidade button {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  background: transparent;
+  color: var(--c-tinta);
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
+.carrinho-quantidade button:disabled { color: var(--c-borda); cursor: not-allowed; }
+.carrinho-quantidade output { min-width: 28px; text-align: center; font-weight: 700; }
+
+.carrinho-subtotal { grid-area: subtotal; justify-self: end; font-weight: 700; }
+.carrinho-remover { grid-area: remover; justify-self: end; }
+
+.carrinho-vazio { margin: 8px 0; color: var(--c-mudo); }
+
+.carrinho-campos {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.carrinho-total {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.carrinho-total strong { font-family: var(--c-fonte-titulo); }
+
+#form-carrinho label,
+.produto-compra label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+#form-carrinho input,
+.produto-compra input {
+  padding: 11px 14px;
+  border: 2px solid var(--c-tinta);
+  border-radius: var(--c-raio);
+  background: var(--c-superficie);
+  color: var(--c-tinta);
+  font-family: var(--c-fonte-corpo);
+  font-size: 0.95rem;
+}
+
+#form-carrinho input:focus,
+.produto-compra input:focus { border-color: var(--c-acento); }
+
+#carrinho-status { margin: 0; min-height: 1.5em; font-size: 0.9rem; font-weight: 600; }
+
+.dialogo-acoes {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.dialogo-acoes button {
+  padding: 10px 18px;
+  border: 2px solid var(--c-tinta);
+  border-radius: var(--c-raio);
+  background: transparent;
+  color: var(--c-tinta);
+  font-family: var(--c-fonte-corpo);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.dialogo-acoes button[type="submit"] {
+  background: var(--c-acento);
+  border-color: var(--c-acento);
+  color: #fff;
+}
+
+.dialogo-acoes button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* ---------- página de produto ---------- */
+.voltar { margin: 24px 0 8px; font-weight: 600; }
+.voltar a { text-decoration: none; }
+.voltar a:hover { text-decoration: underline; }
+
+.produto {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 36px;
+  align-items: start;
+  padding-block: 12px 72px;
+}
+
+.produto-imagem {
+  aspect-ratio: 3 / 2;
+  overflow: hidden;
+  border-radius: var(--c-raio);
+  background: #111;
+}
+
+.produto-imagem img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.produto-info h1 {
+  margin: 6px 0 10px;
+  font-family: var(--c-fonte-titulo);
+  font-size: clamp(1.8rem, 3.5vw, 2.6rem);
+  line-height: 1.1;
+}
+
+.produto-preco {
+  margin: 0 0 4px;
+  font-family: var(--c-fonte-titulo);
+  font-size: 1.8rem;
+}
+
+.produto-estoque {
+  margin: 0 0 16px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--c-acento);
+}
+
+.produto-descricao { margin: 0 0 14px; color: var(--c-mudo); }
+
+.produto-compra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.produto-compra input { width: 90px; }
+
+.produto-compra .btn-comprar {
+  flex: 1;
+  width: auto;
+  min-width: 200px;
+  margin-top: 0;
+}
+
+.carregando { color: var(--c-mudo); }
+
+@media (max-width: 800px) {
+  .produto { grid-template-columns: 1fr; gap: 20px; }
+}
+
+/* ---------- página "Como fiz" ---------- */
+.como-fiz .intro { font-size: 1.1rem; color: var(--c-mudo); }
+
+.como-fiz code {
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--c-borda);
+  font-size: 0.9em;
+}
+
+/* O diagrama é largo: sai um pouco da coluna de texto para continuar legível. */
+.diagrama {
+  position: relative;
+  left: 50%;
+  width: min(1100px, calc(100vw - 32px));
+  margin: 28px 0;
+  transform: translateX(-50%);
+  overflow-x: auto;
+}
+
+.diagrama img {
+  display: block;
+  width: 100%;
+  min-width: 760px;
+  height: auto;
+  border: 1px solid var(--c-borda);
+  border-radius: var(--c-raio);
+  background: #fafaf7;
+}
+
+.diagrama figcaption {
+  margin-top: 8px;
+  font-size: 0.85rem;
+  color: var(--c-mudo);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aviso, .btn-carrinho { transition: none; }
+}
+
+/* ---------- busca inteligente ---------- */
+.campo-busca { display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch; }
+
+.btn-busca-ia {
+  padding: 12px 16px;
+  border: 2px solid var(--c-tinta);
+  border-radius: var(--c-raio);
+  background: var(--c-tinta);
+  color: var(--c-fundo);
+  font-family: var(--c-fonte-corpo);
+  font-weight: 700;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+.btn-busca-ia:hover { background: var(--c-acento); border-color: var(--c-acento); color: #fff; }
+.btn-busca-ia:disabled { opacity: 0.5; cursor: progress; }
+
+/* ---------- assistente (chat) ---------- */
+.chat-abrir {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 20;
+  padding: 12px 18px;
+  border: 2px solid var(--c-tinta);
+  border-radius: 999px;
+  background: var(--c-acento);
+  color: #fff;
+  font-family: var(--c-fonte-corpo);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.chat-painel {
+  position: fixed;
+  right: 16px;
+  bottom: 68px;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  width: min(380px, calc(100vw - 32px));
+  height: min(520px, calc(100vh - 100px));
+  border: 2px solid var(--c-tinta);
+  border-radius: var(--c-raio);
+  background: var(--c-superficie);
+  color: var(--c-tinta);
+  font-family: var(--c-fonte-corpo);
+}
+
+.chat-topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 14px;
+  border-bottom: 2px solid var(--c-tinta);
+}
+
+.chat-x { border: 0; background: transparent; color: inherit; font-size: 1.4rem; line-height: 1; cursor: pointer; }
+
+.chat-mensagens {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  overflow-y: auto;
+}
+
+.chat-msg { max-width: 88%; padding: 9px 12px; border-radius: var(--c-raio); font-size: 0.92rem; line-height: 1.4; white-space: pre-wrap; }
+.chat-assistant { align-self: flex-start; background: var(--c-borda); }
+.chat-user { align-self: flex-end; background: var(--c-tinta); color: var(--c-fundo); }
+.chat-erro { align-self: flex-start; border: 2px solid var(--c-acento); }
+.chat-aguardando { color: var(--c-mudo); font-style: italic; }
+.chat-fontes { margin: 6px 0 0; font-size: 0.82rem; }
+
+.chat-sugestoes { display: flex; flex-direction: column; gap: 6px; padding: 0 14px 8px; }
+.chat-sugestoes:empty { display: none; }
+.chat-sugestoes button {
+  padding: 7px 10px;
+  border: 1px solid var(--c-tinta);
+  border-radius: var(--c-raio);
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  font-size: 0.85rem;
+  text-align: left;
+  cursor: pointer;
+}
+.chat-sugestoes button:hover { background: var(--c-borda); }
+
+.chat-form { display: flex; gap: 8px; padding: 10px 14px; border-top: 2px solid var(--c-tinta); }
+.chat-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 12px;
+  border: 2px solid var(--c-tinta);
+  border-radius: var(--c-raio);
+  background: var(--c-superficie);
+  color: var(--c-tinta);
+  font-family: inherit;
+}
+.chat-form input:focus { border-color: var(--c-acento); }
+.chat-form button {
+  padding: 9px 14px;
+  border: 2px solid var(--c-acento);
+  border-radius: var(--c-raio);
+  background: var(--c-acento);
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
+.chat-form button:disabled { opacity: 0.5; cursor: progress; }
+.chat-aviso { margin: 0; padding: 0 14px 10px; color: var(--c-mudo); font-size: 0.75rem; }

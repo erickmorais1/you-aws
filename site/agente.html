@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YOU · Comprar conversando</title>
+<style>
+:root{color-scheme:light dark}
+body{font:16px system-ui,sans-serif;max-width:40rem;margin:auto;padding:1rem}
+#conversa p{white-space:pre-wrap;padding:.6rem .8rem;border:1px solid #8886;border-radius:.6rem}
+#conversa .eu{margin-left:3rem;background:#8882}
+form{display:flex;gap:.5rem} input{flex:1} input,button{font:inherit;padding:.6rem}
+</style>
+</head>
+<body>
+<a href="index.html">← Loja</a><h1>Comprar conversando</h1>
+<div id="conversa" aria-live="polite"><p>Oi! Para que você quer o tênis?</p></div>
+<form id="f"><input id="m" maxlength="500" required aria-label="Mensagem"><button>Enviar</button></form>
+<script>
+const sessao = crypto.randomUUID();
+function falar(texto, classe = "") {
+  const p = document.createElement("p");
+  p.textContent = texto; p.className = classe;
+  conversa.append(p); p.scrollIntoView();
+  return p;
+}
+f.onsubmit = async (e) => {
+  e.preventDefault();
+  const prompt = m.value.trim(), botao = f.querySelector("button");
+  if (!prompt || botao.disabled) return;
+  falar(prompt, "eu"); m.value = ""; botao.disabled = true;
+  const espera = falar("…");
+  try {
+    const r = await fetch("/api/agente", { method: "POST", body: JSON.stringify({ prompt, sessao }) });
+    const d = await r.json();
+    espera.textContent = d.resposta ?? d.erro ?? "Não consegui responder agora.";
+  } catch { espera.textContent = "Falha de conexão."; }
+  botao.disabled = false;
+};
+</script>
+</body>
+</html>
